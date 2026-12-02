@@ -75,11 +75,14 @@ function renderProductSpecificHero(account: BankAccount): string {
 
 function renderSpecRows(account: BankAccount): string {
   if (account.productKind === 'tabungan') {
+    const adminFee = account.monthlyAdminFee ?? 0;
+    const productName = account.productName ?? 'Tabungan Lentera';
     return `
+      <li><span>Jenis Tabungan</span><strong>${productName}</strong></li>
       <li><span>Nomor Rekening</span><strong>${account.accountNumber}</strong></li>
       <li><span>Saldo Aktif</span><strong class="text-positive">${formatIDR(account.balance)}</strong></li>
       <li><span>Suku Bunga Harian</span><strong>${account.interestRatePa.toFixed(2)}% p.a.</strong></li>
-      <li><span>Biaya Administrasi</span><strong>Rp 0 / Bulan</strong></li>
+      <li><span>Biaya Administrasi</span><strong>${adminFee === 0 ? 'Rp 0 / Bulan' : `${formatIDR(adminFee)} / Bulan`}</strong></li>
       <li><span>Tanggal Pembukaan</span><strong>${account.openedAt}</strong></li>
     `;
   }

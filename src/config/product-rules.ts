@@ -13,6 +13,14 @@ export const PRODUCT_RULES = {
     minHoldBalance: 20_000,
     monthlyAdminFee: 0,
   },
+  savingsRegular: {
+    productName: 'Tabungan Lentera Reguler',
+    accountPrefix: '8821',
+    interestRatePa: 1.25,
+    minInitialDeposit: 100_000,
+    minHoldBalance: 50_000,
+    monthlyAdminFee: 12_500,
+  },
   deposit: {
     productName: 'Deposito Lentera Maxima',
     accountPrefix: '8810',

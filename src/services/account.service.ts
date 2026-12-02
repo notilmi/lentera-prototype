@@ -109,7 +109,12 @@ class AccountService {
       return { ok: false, error: 'Rekening Deposito berjangka tidak dapat didebit untuk transaksi harian.' };
     }
 
-    const minHold = target.productKind === 'tabungan' ? PRODUCT_RULES.savings.minHoldBalance : 0;
+    const minHold =
+      target.productKind === 'tabungan'
+        ? target.variant === 'reguler'
+          ? PRODUCT_RULES.savingsRegular.minHoldBalance
+          : PRODUCT_RULES.savings.minHoldBalance
+        : 0;
     const rounded = Math.round(amount);
     if (target.balance - rounded < minHold) {
       return {
@@ -159,11 +164,16 @@ class AccountService {
     const now = new Date();
     const expiryYear = (now.getFullYear() + 5).toString().slice(-2);
     const expiryMonth = String(now.getMonth() + 1).padStart(2, '0');
+    const variant = payload.variant ?? 'digital';
+    const rule = variant === 'reguler' ? PRODUCT_RULES.savingsRegular : PRODUCT_RULES.savings;
 
     const account: SavingsAccount = {
       id: `acc-${Date.now()}-${randomDigits(3)}`,
       productKind: 'tabungan',
-      accountNumber: generateAccountNumber(PRODUCT_RULES.savings.accountPrefix),
+      variant,
+      productName: rule.productName,
+      monthlyAdminFee: rule.monthlyAdminFee,
+      accountNumber: generateAccountNumber(rule.accountPrefix),
       holderName: payload.fullName.trim(),
       balance: payload.initialDeposit,
       openedAt: formatDateID(now),
@@ -173,7 +183,7 @@ class AccountService {
       email: payload.email.trim(),
       cardNumber: generateVirtualCardNumber(),
       cardExpiry: `${expiryMonth}/${expiryYear}`,
-      interestRatePa: PRODUCT_RULES.savings.interestRatePa,
+      interestRatePa: rule.interestRatePa,
     };
 
     this.commitAccount(account);

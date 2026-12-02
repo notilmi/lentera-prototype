@@ -9,20 +9,39 @@ import type {
   GiroApplicantCategory,
   GiroFacilityOption,
   ProductKind,
+  SavingsVariant,
 } from '../types/account.ts';
 import type { RouteParams } from '../types/navigation.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
 import { modalController } from '../ui/modal.controller.ts';
 
-function renderTabunganForm(): string {
+function renderTabunganForm(variant: SavingsVariant): string {
   const user = authService.getCurrentUser();
+  const isReguler = variant === 'reguler';
+  const rule = isReguler ? PRODUCT_RULES.savingsRegular : PRODUCT_RULES.savings;
+  const badgeText = `${rule.interestRatePa.toFixed(2)}% p.a. • Admin ${
+    rule.monthlyAdminFee === 0 ? 'Rp 0' : `${formatIDR(rule.monthlyAdminFee)}/bln`
+  }`;
+
   return `
     <div class="pane-header">
       <div>
-        <h3>Buka Tabungan Lentera</h3>
-        <p>Penerbitan nomor rekening & kartu debit virtual instan tanpa biaya admin.</p>
+        <h3>Buka ${rule.productName}</h3>
+        <p>${
+          isReguler
+            ? 'Tabungan konvensional dengan fasilitas kartu debit fisik, buku tabungan & layanan cabang.'
+            : 'Penerbitan nomor rekening & kartu debit virtual instan tanpa biaya admin.'
+        }</p>
       </div>
-      <span class="pill-badge badge-lime">3.50% p.a. • Admin Rp 0</span>
+      <span class="pill-badge badge-lime">${badgeText}</span>
+    </div>
+    <div class="filter-chip-row" style="margin-bottom: 16px;">
+      <button type="button" class="filter-chip ${!isReguler ? 'active' : ''}" data-savings-variant="digital">
+        Tabungan Lentera (3.50% • Admin Rp 0)
+      </button>
+      <button type="button" class="filter-chip ${isReguler ? 'active' : ''}" data-savings-variant="reguler">
+        Tabungan Reguler (1.25% • Admin Rp 12.500)
+      </button>
     </div>
     <form id="app-form-tabungan">
       <div class="form-grid">
@@ -43,20 +62,20 @@ function renderTabunganForm(): string {
           <input type="email" id="tb-email" class="input-control" value="${user.email}" required />
         </div>
         <div class="form-group full-width">
-          <label for="tb-deposit">Setoran Awal (Min. Rp 50.000) <span class="required-mark">*</span></label>
+          <label for="tb-deposit">Setoran Awal (Min. ${formatIDR(rule.minInitialDeposit)}) <span class="required-mark">*</span></label>
           <div class="input-currency-wrap">
             <span class="currency-prefix">Rp</span>
-            <input type="text" inputmode="numeric" data-currency-input id="tb-deposit" class="input-control" value="500.000" required />
+            <input type="text" inputmode="numeric" data-currency-input id="tb-deposit" class="input-control" value="${isReguler ? '500.000' : '500.000'}" required />
           </div>
         </div>
       </div>
       <label class="checkbox-row">
         <input type="checkbox" required checked />
-        <span>Saya menyetujui ketentuan pembukaan Tabungan Lentera (simulasi).</span>
+        <span>Saya menyetujui ketentuan pembukaan ${rule.productName} (simulasi).</span>
       </label>
       <button type="submit" class="btn btn-primary btn-lg w-full">
         <i data-lucide="check-circle-2" width="18" height="18"></i>
-        Buka Tabungan Sekarang
+        Buka ${rule.productName}
       </button>
     </form>
   `;
@@ -192,6 +211,7 @@ function renderGiroForm(): string {
  */
 export function renderApplyScreen(container: HTMLElement, params?: RouteParams): void {
   let selectedProduct: ProductKind = params?.product ?? 'tabungan';
+  let selectedSavingsVariant: SavingsVariant = params?.savingsVariant ?? 'digital';
 
   const draw = (): void => {
     container.innerHTML = `
@@ -211,7 +231,7 @@ export function renderApplyScreen(container: HTMLElement, params?: RouteParams):
         <div class="surface-plate form-plate">
           ${
             selectedProduct === 'tabungan'
-              ? renderTabunganForm()
+              ? renderTabunganForm(selectedSavingsVariant)
               : selectedProduct === 'deposito'
                 ? renderDepositoForm(params?.prefillAmount, params?.prefillTenor)
                 : renderGiroForm()
@@ -223,6 +243,13 @@ export function renderApplyScreen(container: HTMLElement, params?: RouteParams):
     container.querySelectorAll<HTMLButtonElement>('[data-apply-switch]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedProduct = btn.dataset.applySwitch as ProductKind;
+        draw();
+      });
+    });
+
+    container.querySelectorAll<HTMLButtonElement>('[data-savings-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedSavingsVariant = btn.dataset.savingsVariant as SavingsVariant;
         draw();
       });
     });
@@ -240,27 +267,35 @@ export function renderApplyScreen(container: HTMLElement, params?: RouteParams):
       const phone = (document.getElementById('tb-phone') as HTMLInputElement).value.trim();
       const email = (document.getElementById('tb-email') as HTMLInputElement).value.trim();
       const initialDeposit = parseCurrencyValue((document.getElementById('tb-deposit') as HTMLInputElement).value);
+      const rule = selectedSavingsVariant === 'reguler' ? PRODUCT_RULES.savingsRegular : PRODUCT_RULES.savings;
 
-      if (initialDeposit < PRODUCT_RULES.savings.minInitialDeposit) {
-        window.alert(`Setoran awal min. ${formatIDR(PRODUCT_RULES.savings.minInitialDeposit)}.`);
+      if (initialDeposit < rule.minInitialDeposit) {
+        window.alert(`Setoran awal min. ${formatIDR(rule.minInitialDeposit)}.`);
         return;
       }
 
-      const acc = accountService.createSavingsAccount({ fullName, nik, phone, email, initialDeposit });
+      const acc = accountService.createSavingsAccount({
+        variant: selectedSavingsVariant,
+        fullName,
+        nik,
+        phone,
+        email,
+        initialDeposit,
+      });
       ledgerService.recordEntry({
         productKind: 'tabungan',
         accountNumber: acc.accountNumber,
-        description: 'Setoran Awal Pembukaan Tabungan Lentera',
+        description: `Setoran Awal Pembukaan ${rule.productName}`,
         amount: acc.balance,
       });
 
       modalController.show({
         badge: 'Tabungan Aktif',
-        title: 'Tabungan Lentera Resmi Aktif!',
+        title: `${rule.productName} Resmi Aktif!`,
         subtitle: 'Nomor rekening dan kartu debit virtual siap digunakan.',
         rows: [
           { label: 'Nomor Rekening', value: acc.accountNumber, highlight: true },
-          { label: 'Kartu Virtual', value: acc.cardNumber },
+          { label: 'Bunga & Admin', value: `${rule.interestRatePa.toFixed(2)}% p.a. • ${rule.monthlyAdminFee === 0 ? 'Rp 0' : `${formatIDR(rule.monthlyAdminFee)}/bln`}` },
           { label: 'Saldo Aktif', value: formatIDR(acc.balance), highlight: true },
         ],
         ctaLabel: 'Lihat Detail Rekening',

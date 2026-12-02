@@ -1,4 +1,4 @@
-import type { ProductKind } from './account.ts';
+import type { ProductKind, SavingsVariant } from './account.ts';
 
 export type MainTabRoute =
   | 'home'
@@ -21,6 +21,7 @@ export interface RouteParams {
   txMode?: TransaksiMode;
   accountId?: string;
   product?: ProductKind;
+  savingsVariant?: SavingsVariant;
   prefillAmount?: number;
   prefillTenor?: number;
 }

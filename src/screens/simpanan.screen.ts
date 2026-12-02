@@ -3,7 +3,7 @@ import { accountService } from '../services/account.service.ts';
 import { calculateDepositYield } from '../services/calculator.service.ts';
 import { bindCurrencyInputs, formatIDR, parseCurrencyValue, setCurrencyInputValue } from '../services/format.service.ts';
 import { routerService } from '../services/router.service.ts';
-import type { BankAccount, ProductKind } from '../types/account.ts';
+import type { BankAccount, ProductKind, SavingsVariant } from '../types/account.ts';
 import type { RouteParams, SimpananSubTab } from '../types/navigation.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
 
@@ -20,7 +20,7 @@ function renderAccountRow(account: BankAccount): string {
         : 'building-2';
   const label =
     account.productKind === 'tabungan'
-      ? 'Tabungan Lentera'
+      ? (account.productName ?? 'Tabungan Lentera')
       : account.productKind === 'deposito'
         ? `Deposito ${account.tenorMonths} Bulan`
         : 'Giro Lentera Niaga';
@@ -29,7 +29,7 @@ function renderAccountRow(account: BankAccount): string {
       ? `e-Bilyet ${account.certificateNumber} • Jatuh tempo ${account.maturityDate}`
       : account.productKind === 'giro'
         ? `${account.holderName} • NPWP ${account.npwp}`
-        : `${account.holderName} • Bunga ${account.interestRatePa.toFixed(2)}% p.a.`;
+        : `${account.holderName} • Bunga ${account.interestRatePa.toFixed(2)}% p.a.${(account.monthlyAdminFee ?? 0) > 0 ? ` • Admin ${formatIDR(account.monthlyAdminFee ?? 0)}` : ''}`;
 
   return `
     <button type="button" class="account-list-row" data-detail-id="${account.id}">
@@ -100,8 +100,26 @@ function renderCatalogTab(): string {
           <li><span>Biaya Admin Bulanan</span><strong class="text-positive">Rp 0 (Gratis)</strong></li>
           <li><span>Fasilitas</span><strong>Kartu Virtual & Mutasi</strong></li>
         </ul>
-        <button type="button" class="btn btn-primary w-full" data-apply-product="tabungan">
+        <button type="button" class="btn btn-primary w-full" data-apply-product="tabungan" data-apply-variant="digital">
           Ajukan Tabungan <i data-lucide="arrow-right" width="16" height="16"></i>
+        </button>
+      </article>
+
+      <article class="catalog-card">
+        <div class="catalog-card-head">
+          <span class="tile-icon-badge"><i data-lucide="book-open" width="20" height="20"></i></span>
+          <span class="pill-badge">Bunga 1.25% p.a.</span>
+        </div>
+        <h3>Tabungan Lentera Reguler</h3>
+        <p class="catalog-desc">Tabungan konvensional dengan fasilitas kartu debit fisik, buku tabungan, dan layanan cabang penuh.</p>
+        <ul class="spec-list">
+          <li><span>Setoran Awal Min.</span><strong>Rp 100.000</strong></li>
+          <li><span>Saldo Minimum</span><strong>Rp 50.000</strong></li>
+          <li><span>Biaya Admin Bulanan</span><strong>Rp 12.500 / Bulan</strong></li>
+          <li><span>Fasilitas</span><strong>Kartu Fisik & Buku Tabungan</strong></li>
+        </ul>
+        <button type="button" class="btn btn-tertiary w-full" data-apply-product="tabungan" data-apply-variant="reguler">
+          Ajukan Tabungan Reguler <i data-lucide="arrow-right" width="16" height="16"></i>
         </button>
       </article>
 
@@ -264,7 +282,8 @@ export function renderSimpananScreen(container: HTMLElement, params?: RouteParam
     container.querySelectorAll<HTMLButtonElement>('[data-apply-product]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const product = btn.dataset.applyProduct as ProductKind;
-        routerService.navigate('apply', { product });
+        const savingsVariant = btn.dataset.applyVariant as SavingsVariant | undefined;
+        routerService.navigate('apply', { product, savingsVariant });
       });
     });
 

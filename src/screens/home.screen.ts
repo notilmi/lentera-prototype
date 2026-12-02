@@ -14,10 +14,12 @@ function formatMaskedBalance(amount: number): string {
 
 function getAccountMeta(account: BankAccount): { icon: string; badge: string; sub: string } {
   if (account.productKind === 'tabungan') {
+    const adminFee = account.monthlyAdminFee ?? 0;
+    const label = account.variant === 'reguler' ? 'Tabungan Reguler' : 'Tabungan';
     return {
       icon: 'wallet',
-      badge: 'Tabungan',
-      sub: `${account.interestRatePa.toFixed(2)}% p.a. • Admin Rp 0`,
+      badge: label,
+      sub: `${account.interestRatePa.toFixed(2)}% p.a. • Admin ${adminFee === 0 ? 'Rp 0' : formatIDR(adminFee)}`,
     };
   }
   if (account.productKind === 'deposito') {

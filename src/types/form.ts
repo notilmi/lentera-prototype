@@ -2,9 +2,11 @@ import type {
   DepositRolloverMode,
   GiroApplicantCategory,
   GiroFacilityOption,
+  SavingsVariant,
 } from './account.ts';
 
 export interface SavingsApplicationPayload {
+  variant?: SavingsVariant;
   fullName: string;
   nik: string;
   phone: string;

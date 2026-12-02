@@ -109,6 +109,22 @@ export function renderLandingScreen(container: HTMLElement): void {
 
             <article class="catalog-card">
               <div class="catalog-card-head">
+                <span class="tile-icon-badge"><i data-lucide="book-open" width="20" height="20"></i></span>
+                <span class="pill-badge">1.25% p.a.</span>
+              </div>
+              <h3>Tabungan Lentera Reguler</h3>
+              <p class="catalog-desc">Tabungan konvensional dengan fasilitas kartu debit fisik, buku tabungan, dan akses seluruh kantor cabang.</p>
+              <ul class="spec-list">
+                <li><span>Setoran Awal Min.</span><strong>Rp 100.000</strong></li>
+                <li><span>Biaya Admin</span><strong>Rp 12.500 / Bulan</strong></li>
+              </ul>
+              <button type="button" class="btn btn-tertiary w-full" data-pub-auth="register">
+                Buka Tabungan Reguler <i data-lucide="arrow-up-right" width="16" height="16"></i>
+              </button>
+            </article>
+
+            <article class="catalog-card">
+              <div class="catalog-card-head">
                 <span class="tile-icon-badge"><i data-lucide="trending-up" width="20" height="20"></i></span>
                 <span class="pill-badge">s/d 4.75% p.a.</span>
               </div>

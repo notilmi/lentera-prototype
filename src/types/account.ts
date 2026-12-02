@@ -1,5 +1,7 @@
 export type ProductKind = 'tabungan' | 'deposito' | 'giro';
 
+export type SavingsVariant = 'digital' | 'reguler';
+
 export type DepositRolloverMode = 'ARO_POKOK' | 'ARO_POKOK_BUNGA' | 'NON_ARO';
 
 export type GiroApplicantCategory = 'perorangan' | 'badan_usaha';
@@ -18,6 +20,9 @@ export interface BaseAccount {
 
 export interface SavingsAccount extends BaseAccount {
   productKind: 'tabungan';
+  variant?: SavingsVariant;
+  productName?: string;
+  monthlyAdminFee?: number;
   nik: string;
   phone: string;
   email: string;
