@@ -15,7 +15,7 @@ export type ScreenRoute = MainTabRoute | SubScreenRoute;
 
 export type SimpananSubTab = 'accounts' | 'catalog' | 'calculator';
 
-export type TransaksiMode = 'transfer' | 'qris' | 'tagihan' | 'ewallet';
+export type TransaksiMode = 'transfer' | 'qris' | 'tagihan' | 'ewallet' | 'bilyet';
 
 export interface RouteParams {
   simpananTab?: SimpananSubTab;

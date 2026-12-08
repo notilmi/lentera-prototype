@@ -52,6 +52,10 @@ export function initAppShellController(): void {
     routerService.navigate('apply', { product: 'tabungan' });
   });
 
+  document.getElementById('sidebar-analyst-btn')?.addEventListener('click', () => {
+    authService.openAnalystPortal();
+  });
+
   notifBtn?.addEventListener('click', () => {
     const user = authService.getCurrentUser();
     modalController.show({

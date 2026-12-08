@@ -92,6 +92,11 @@ export function renderAuthScreen(container: HTMLElement, mode: 'login' | 'regist
                   Masuk Cepat — Akun Demo (Raka Pratama)
                 </button>
 
+                <button type="button" class="btn btn-secondary w-full" id="auth-go-analyst" style="margin-top: 8px;">
+                  <i data-lucide="shield-check" width="16" height="16"></i>
+                  Portal Staff Analis Kredit (5C & 7P)
+                </button>
+
                 <p class="auth-switch-text">
                   Belum punya akun LENTERA?
                   <button type="button" class="auth-switch-link" id="auth-go-register">Daftar sekarang</button>
@@ -163,6 +168,10 @@ export function renderAuthScreen(container: HTMLElement, mode: 'login' | 'regist
 
     document.getElementById('auth-go-login')?.addEventListener('click', () => {
       authService.navigatePublic('login');
+    });
+
+    document.getElementById('auth-go-analyst')?.addEventListener('click', () => {
+      authService.openAnalystPortal();
     });
 
     document.getElementById('auth-demo-login')?.addEventListener('click', () => {

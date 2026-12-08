@@ -640,3 +640,73 @@
   gap: 8px;
   margin-bottom: var(--space-md);
 }
+
+/* ==========================================================================
+   PORTAL STAFF ANALIS KREDIT (5C & 7P)
+   ========================================================================== */
+.analyst-topbar {
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.analyst-shell {
+  width: 100%;
+  max-width: 960px;
+}
+
+.analyst-demo-bar {
+  background-color: var(--color-ink);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.analyst-demo-bar strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--color-primary);
+}
+
+.analyst-demo-bar span {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.analyst-demo-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.analyst-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-lg);
+}
+
+.analyst-criteria-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.criteria-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-mute);
+  margin-bottom: 4px;
+}
+
+@media (max-width: 780px) {
+  .analyst-two-col {
+    grid-template-columns: 1fr;
+  }
+}

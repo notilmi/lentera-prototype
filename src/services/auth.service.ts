@@ -43,12 +43,21 @@ class AuthService {
       REGISTERED_USER_KEY,
       null
     );
+    const isAnalystUrl =
+      window.location.hash === '#analis-kredit' ||
+      new URLSearchParams(window.location.search).get('route') === 'analis-kredit';
     const savedSession = loadFromSession<UserProfile | null>(AUTH_SESSION_KEY, null);
     this.state = {
-      isAuthenticated: savedSession !== null,
-      user: savedSession,
-      publicRoute: 'landing',
+      isAuthenticated: isAnalystUrl ? false : savedSession !== null,
+      user: isAnalystUrl ? null : savedSession,
+      publicRoute: isAnalystUrl ? 'analis-kredit' : 'landing',
     };
+
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#analis-kredit') {
+        this.openAnalystPortal();
+      }
+    });
   }
 
   public getState(): AuthState {
@@ -60,12 +69,22 @@ class AuthService {
   }
 
   public navigatePublic(route: PublicRoute): void {
+    if (route === 'analis-kredit') {
+      window.location.hash = 'analis-kredit';
+    } else if (window.location.hash === '#analis-kredit') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     this.state = {
       ...this.state,
+      isAuthenticated: false,
       publicRoute: route,
     };
     window.scrollTo({ top: 0, behavior: 'instant' });
     this.notify();
+  }
+
+  public openAnalystPortal(): void {
+    this.navigatePublic('analis-kredit');
   }
 
   public loginDemo(): UserProfile {

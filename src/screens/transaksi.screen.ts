@@ -1,7 +1,16 @@
 import { TRANSACTION_RULES } from '../config/product-rules.ts';
 import { accountService } from '../services/account.service.ts';
-import { bindCurrencyInputs, formatIDR, parseCurrencyValue, setCurrencyInputValue } from '../services/format.service.ts';
+import { ebilyetService } from '../services/ebilyet.service.ts';
+import {
+  bindCurrencyInputs,
+  formatIDR,
+  parseCurrencyValue,
+  setCurrencyInputValue,
+  terbilangID,
+} from '../services/format.service.ts';
+import { routerService } from '../services/router.service.ts';
 import { transferService } from '../services/transfer.service.ts';
+import type { GiroAccount } from '../types/account.ts';
 import type { RouteParams, TransaksiMode } from '../types/navigation.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
 import { modalController } from '../ui/modal.controller.ts';
@@ -19,9 +28,11 @@ const SERVICE_MODES: readonly ServiceModeMeta[] = [
   { id: 'qris', icon: 'qr-code', title: 'Bayar QRIS', sub: 'Scan Merchant Instan' },
   { id: 'tagihan', icon: 'receipt-text', title: 'Tagihan', sub: 'PLN, PDAM, BPJS' },
   { id: 'ewallet', icon: 'smartphone', title: 'e-Wallet', sub: 'GoPay, OVO, DANA' },
+  { id: 'bilyet', icon: 'file-check-2', title: 'Bilyet / Cek', sub: 'Giro & Pencairan Cek' },
 ];
 
 let activeMode: TransaksiMode = 'transfer';
+let activeBilyetSubMode: 'ebilyet' | 'cek' = 'cek';
 
 function renderSourceAccountField(): string {
   const accounts = accountService.getTransactableAccounts();
@@ -220,6 +231,113 @@ function renderEwalletForm(): string {
   `;
 }
 
+function renderBilyetCekForm(): string {
+  const giroAccounts = accountService
+    .getAccounts()
+    .filter((a): a is GiroAccount => a.productKind === 'giro');
+
+  if (giroAccounts.length === 0) {
+    return `
+      <div class="empty-inline">
+        <i data-lucide="building-2" width="32" height="32"></i>
+        <p>Transaksi <strong>e-Bilyet Giro & Cek</strong> memerlukan rekening <strong>Giro Lentera Niaga</strong> aktif.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="tx-open-giro-btn">
+          <i data-lucide="plus" width="15" height="15"></i> Buka Giro Lentera Niaga
+        </button>
+      </div>
+    `;
+  }
+
+  const pendingCount = ebilyetService
+    .getAll()
+    .filter((b) => b.status === 'MENUNGGU_KLIRING').length;
+
+  return `
+    <div class="pane-header">
+      <div>
+        <h3>Transaksi Bilyet Giro & Cek</h3>
+        <p>Layanan warkat bisnis: pencairan Cek Digital maupun penerbitan & kliring e-Bilyet Giro.</p>
+      </div>
+      <span class="pill-badge badge-lime">${giroAccounts.length} Rekening Giro</span>
+    </div>
+
+    <div class="filter-chip-row" style="margin-bottom: 16px;">
+      <button type="button" class="filter-chip ${activeBilyetSubMode === 'cek' ? 'active' : ''}" data-bilyet-sub="cek">
+        Pencairan Cek Digital
+      </button>
+      <button type="button" class="filter-chip ${activeBilyetSubMode === 'ebilyet' ? 'active' : ''}" data-bilyet-sub="ebilyet">
+        e-Bilyet Giro (${pendingCount} Menunggu Kliring)
+      </button>
+    </div>
+
+    ${
+      activeBilyetSubMode === 'ebilyet'
+        ? `
+          <div class="calc-result-panel" style="margin-bottom: 16px;">
+            <div class="calc-result-row"><span>Rekening Giro Aktif</span><strong>${giroAccounts[0].holderName} (${giroAccounts[0].accountNumber})</strong></div>
+            <div class="calc-result-row"><span>Saldo Giro Tersedia</span><strong class="text-positive">${formatIDR(giroAccounts[0].balance)}</strong></div>
+            <div class="calc-result-row"><span>Warkat Menunggu Kliring</span><strong>${pendingCount} Warkat</strong></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg w-full" id="tx-goto-ebilyet">
+            <i data-lucide="file-check-2" width="18" height="18"></i>
+            Buka Halaman Penerbitan & Kliring e-Bilyet Giro
+          </button>
+        `
+        : `
+          <form id="tx-form-cek">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label for="cek-source-acc">Rekening Giro Penarik</label>
+                <select id="cek-source-acc" class="input-control" required>
+                  ${giroAccounts
+                    .map(
+                      (acc) =>
+                        `<option value="${acc.id}">${acc.holderName} (${acc.accountNumber}) — ${formatIDR(acc.balance)}</option>`
+                    )
+                    .join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cek-serial">Nomor Seri Cek</label>
+                <input type="text" id="cek-serial" class="input-control" value="CHK-${String(Date.now()).slice(-6)}" required />
+              </div>
+              <div class="form-group">
+                <label for="cek-type">Jenis Cek</label>
+                <select id="cek-type" class="input-control" required>
+                  <option value="Cek Atas Nama">Cek Atas Nama (Order Cheque)</option>
+                  <option value="Cek Atas Unjuk">Cek Atas Unjuk (Bearer Cheque)</option>
+                  <option value="Cek Silang">Cek Silang (Crossed Cheque / Pemindahbukuan)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cek-payee">Nama Penerima / Pembawa Cek</label>
+                <input type="text" id="cek-payee" class="input-control" placeholder="Contoh: CV Mitra Niaga" value="CV Mitra Niaga" required />
+              </div>
+              <div class="form-group">
+                <label for="cek-amount">Nominal Cek</label>
+                <div class="input-currency-wrap">
+                  <span class="currency-prefix">Rp</span>
+                  <input type="text" inputmode="numeric" data-currency-input id="cek-amount" class="input-control" value="1.500.000" required />
+                </div>
+                ${renderQuickAmountPills('cek-amount')}
+              </div>
+              <div class="form-group full-width">
+                <label>Nominal dalam Huruf (Terbilang)</label>
+                <div class="input-control" id="cek-terbilang" style="background: var(--color-canvas-soft); font-style: italic;">
+                  ${terbilangID(1_500_000)}
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-full" style="margin-top: 16px;">
+              <i data-lucide="file-check-2" width="18" height="18"></i>
+              Proses Pencairan Cek Sekarang
+            </button>
+          </form>
+        `
+    }
+  `;
+}
+
 /**
  * Tanggung jawab tunggal: Merender layar Transaksi Digital (Tahap 3)
  * meliputi Transfer Dana, QRIS, Tagihan, dan Top Up e-Wallet.
@@ -237,7 +355,9 @@ export function renderTransaksiScreen(container: HTMLElement, params?: RoutePara
           ? renderQrisForm()
           : activeMode === 'tagihan'
             ? renderTagihanForm()
-            : renderEwalletForm();
+            : activeMode === 'ewallet'
+              ? renderEwalletForm()
+              : renderBilyetCekForm();
 
     container.innerHTML = `
       <div class="screen-stack">
@@ -406,6 +526,50 @@ export function renderTransaksiScreen(container: HTMLElement, params?: RoutePara
       });
       if (!res.ok) return showTxError(res.error);
       showTxReceipt(`Top Up ${ewName} Berhasil`, res.receipt);
+    });
+
+    // Bilyet / Cek events
+    document.getElementById('tx-open-giro-btn')?.addEventListener('click', () => {
+      routerService.navigate('apply', { product: 'giro' });
+    });
+
+    document.getElementById('tx-goto-ebilyet')?.addEventListener('click', () => {
+      routerService.navigate('ebilyet-giro');
+    });
+
+    container.querySelectorAll<HTMLButtonElement>('[data-bilyet-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBilyetSubMode = btn.dataset.bilyetSub as 'ebilyet' | 'cek';
+        redraw();
+      });
+    });
+
+    const cekAmtEl = document.getElementById('cek-amount') as HTMLInputElement | null;
+    const cekTerbilangEl = document.getElementById('cek-terbilang');
+    cekAmtEl?.addEventListener('input', () => {
+      if (cekTerbilangEl) {
+        cekTerbilangEl.textContent = terbilangID(parseCurrencyValue(cekAmtEl.value));
+      }
+    });
+
+    document.getElementById('tx-form-cek')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sourceAccId = (document.getElementById('cek-source-acc') as HTMLSelectElement).value;
+      const serial = (document.getElementById('cek-serial') as HTMLInputElement).value.trim();
+      const cekType = (document.getElementById('cek-type') as HTMLSelectElement).value;
+      const payee = (document.getElementById('cek-payee') as HTMLInputElement).value.trim();
+      const amount = parseCurrencyValue((document.getElementById('cek-amount') as HTMLInputElement).value);
+
+      const res = transferService.execute({
+        mode: 'bilyet',
+        sourceAccountId: sourceAccId,
+        targetLabel: `${cekType} (${serial}) • ${payee}`,
+        description: `Pencairan ${cekType} ${serial} a.n. ${payee}`,
+        amount,
+        fee: 0,
+      });
+      if (!res.ok) return showTxError(res.error);
+      showTxReceipt(`Pencairan ${cekType} Berhasil`, res.receipt);
     });
   };
 

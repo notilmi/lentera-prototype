@@ -6,6 +6,7 @@ import './styles/public.css';
 import './styles/responsive.css';
 
 import { renderAccountDetailScreen } from './screens/account-detail.screen.ts';
+import { renderAnalystScreen } from './screens/analyst.screen.ts';
 import { renderApplyScreen } from './screens/apply.screen.ts';
 import { renderAuthScreen } from './screens/auth.screen.ts';
 import { renderCreditApplyScreen } from './screens/credit-apply.screen.ts';
@@ -84,6 +85,8 @@ function renderShellByAuth(authState: AuthState): void {
       renderLandingScreen(publicShell);
     } else if (authState.publicRoute === 'register') {
       renderRegisterScreen(publicShell);
+    } else if (authState.publicRoute === 'analis-kredit') {
+      renderAnalystScreen(publicShell);
     } else {
       renderAuthScreen(publicShell, 'login');
     }
