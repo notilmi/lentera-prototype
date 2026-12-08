@@ -3,6 +3,7 @@ import { accountService } from '../services/account.service.ts';
 import { calculateLoanInstallment } from '../services/calculator.service.ts';
 import { bindCurrencyInputs, formatIDR, parseCurrencyValue, setCurrencyInputValue } from '../services/format.service.ts';
 import { loanService } from '../services/loan.service.ts';
+import { routerService } from '../services/router.service.ts';
 import type { ActiveLoan, LoanKind } from '../types/loan.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
 import { modalController } from '../ui/modal.controller.ts';
@@ -370,7 +371,7 @@ export function renderKreditScreen(container: HTMLElement): void {
           <button type="button" class="seg-btn ${activeTab === 'loans' ? 'active' : ''}" data-kr-tab="loans">
             <i data-lucide="landmark" width="16" height="16"></i> Pinjaman (${loanService.getLoans().length})
           </button>
-          <button type="button" class="seg-btn ${activeTab === 'apply' ? 'active' : ''}" data-kr-tab="apply">
+          <button type="button" class="seg-btn" id="kredit-open-dedicated-apply">
             <i data-lucide="plus-circle" width="16" height="16"></i> Ajukan Kredit
           </button>
           <button type="button" class="seg-btn ${activeTab === 'simulator' ? 'active' : ''}" data-kr-tab="simulator">
@@ -396,8 +397,11 @@ export function renderKreditScreen(container: HTMLElement): void {
     });
 
     document.getElementById('kredit-go-apply')?.addEventListener('click', () => {
-      activeTab = 'apply';
-      redraw();
+      routerService.navigate('credit-apply', { creditKind: selectedKind });
+    });
+
+    document.getElementById('kredit-open-dedicated-apply')?.addEventListener('click', () => {
+      routerService.navigate('credit-apply', { creditKind: selectedKind });
     });
 
     // Pay installment
@@ -597,11 +601,11 @@ export function renderKreditScreen(container: HTMLElement): void {
     });
 
     document.getElementById('kr-sim-apply-btn')?.addEventListener('click', () => {
-      selectedKind = simKind;
-      applyAmount = simAmount;
-      applyTenor = simTenor;
-      activeTab = 'apply';
-      redraw();
+      routerService.navigate('credit-apply', {
+        creditKind: simKind,
+        prefillAmount: simAmount,
+        prefillTenor: simTenor,
+      });
     });
   };
 

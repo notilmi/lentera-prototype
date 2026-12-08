@@ -1,3 +1,5 @@
+import type { SavingsVariant } from './account.ts';
+
 export type PublicRoute = 'landing' | 'login' | 'register';
 
 export interface UserProfile {
@@ -8,6 +10,20 @@ export interface UserProfile {
   email: string;
   tier: string;
   isDemo: boolean;
+  savingsVariant?: SavingsVariant;
+  birthPlace?: string;
+  birthDate?: string;
+  gender?: string;
+  maritalStatus?: string;
+  address?: string;
+  city?: string;
+  occupation?: string;
+  companyName?: string;
+  fundSource?: string;
+  incomeRange?: string;
+  accountPurpose?: string;
+  ekycVerified?: boolean;
+  ekycScore?: number;
 }
 
 export interface RegisteredCredentials {

@@ -16,6 +16,8 @@ function getScreenMeta(route: ScreenRoute): { title: string; subtitle: string } 
     profil: { title: 'Profil & Info Bank', subtitle: 'Akun nasabah dan identitas LENTERA Bank' },
     'account-detail': { title: 'Detail Rekening', subtitle: 'Informasi rekening, sertifikat & mutasi' },
     apply: { title: 'Pengajuan Produk', subtitle: 'Pembukaan rekening simpanan langsung di aplikasi' },
+    'credit-apply': { title: 'Pengajuan & Analisis Kredit', subtitle: 'Formulir, Dokumen, Verifikasi & Rekomendasi Otomatis' },
+    'ebilyet-giro': { title: 'e-Bilyet Giro', subtitle: 'Penerbitan, Pratinjau Warkat & Simulasi Kliring' },
   };
 
   return map[route];

@@ -90,7 +90,7 @@ export function renderLandingScreen(container: HTMLElement): void {
             <p>Dirancang khusus untuk kebutuhan transaksi harian, investasi terukur, hingga arus kas usaha.</p>
           </div>
 
-          <div class="catalog-grid">
+          <div class="catalog-grid two-col">
             <article class="catalog-card is-featured">
               <div class="catalog-card-head">
                 <span class="tile-icon-badge is-lime"><i data-lucide="wallet" width="20" height="20"></i></span>

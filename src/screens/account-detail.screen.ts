@@ -143,6 +143,14 @@ export function renderAccountDetailScreen(container: HTMLElement, params?: Route
         <ul class="spec-list detail-spec-list">
           ${renderSpecRows(account)}
         </ul>
+        ${
+          account.productKind === 'giro'
+            ? `<button type="button" class="btn btn-primary w-full" id="btn-open-ebilyet-giro" style="margin-top: 16px;">
+                <i data-lucide="file-check-2" width="16" height="16"></i>
+                Terbitkan & Kelola e-Bilyet Giro
+              </button>`
+            : ''
+        }
       </div>
 
       <div class="surface-plate">
@@ -175,6 +183,10 @@ export function renderAccountDetailScreen(container: HTMLElement, params?: Route
       </div>
     </div>
   `;
+
+  document.getElementById('btn-open-ebilyet-giro')?.addEventListener('click', () => {
+    routerService.navigate('ebilyet-giro', { accountId: account.id });
+  });
 
   document.getElementById('btn-copy-acc')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(account.accountNumber).catch(() => {});

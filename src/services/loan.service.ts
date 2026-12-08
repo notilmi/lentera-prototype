@@ -1,13 +1,14 @@
 import { LOAN_RULES } from '../config/product-rules.ts';
 import type {
   ActiveLoan,
+  CreditVerificationReport,
   LoanApplicationPayload,
   LoanEligibilityResult,
   LoanSimulationResult,
 } from '../types/loan.ts';
 import { accountService } from './account.service.ts';
 import { calculateLoanInstallment } from './calculator.service.ts';
-import { formatDateID, formatIDR } from './format.service.ts';
+import { formatDateID, formatDateTimeID, formatIDR } from './format.service.ts';
 import { ledgerService } from './ledger.service.ts';
 import { loadFromSession, saveToSession } from './storage.service.ts';
 
@@ -126,6 +127,108 @@ class LoanService {
       maxDsrPercent: rule.maxDsrPercent,
       maxAllowedInstallment: maxAllowed,
       reason: `Layak disetujui (DSR ${dsrPercent}% ≤ batas ${rule.maxDsrPercent}% penghasilan).`,
+    };
+  }
+
+  /**
+   * Menghasilkan Lembar Analisis & Rekomendasi Kredit otomatis berdasarkan
+   * data pemohon, kelengkapan dokumen, kewajiban eksternal, SLIK mock, & DSR.
+   */
+  public generateAnalysisReport(payload: LoanApplicationPayload): CreditVerificationReport {
+    const rule = LOAN_RULES[payload.kind];
+    const simulation = calculateLoanInstallment(payload.kind, payload.principal, payload.tenorMonths);
+    const existingDebt = this.getActiveMonthlyObligation();
+    const externalDebt = Math.max(0, payload.externalMonthlyDebt ?? 0);
+    const totalMonthlyDebt = existingDebt + externalDebt + simulation.monthlyInstallment;
+
+    const docs = payload.documents ?? [];
+    const requiredDocs = docs.filter((d) => d.required);
+    const docsCompleteCount = requiredDocs.filter((d) => d.uploaded).length;
+    const docsRequiredCount = requiredDocs.length;
+    const allDocsReady = docsRequiredCount === 0 || docsCompleteCount >= docsRequiredCount;
+
+    const isUmkm = payload.kind === 'umkm';
+    const rawCapacity = isUmkm
+      ? Math.max(0, payload.monthlyRevenue ?? 0)
+      : Math.max(0, payload.monthlyIncome ?? 0);
+    const maxAllowedInstallment = Math.round(rawCapacity * (rule.maxDsrPercent / 100));
+    const dsrPercent = rawCapacity > 0 ? Math.round((totalMonthlyDebt / rawCapacity) * 1000) / 10 : 100;
+
+    // Hitung plafon maksimal yang direkomendasikan agar DSR aman
+    const availableForNewLoan = Math.max(0, maxAllowedInstallment - existingDebt - externalDebt);
+    const longestTenor = rule.tenors[rule.tenors.length - 1];
+    const perMonthFactor = 1 / payload.tenorMonths + simulation.monthlyRatePercent / 100;
+    const rawRecPrincipal = Math.floor(availableForNewLoan / perMonthFactor / 500_000) * 500_000;
+    const recommendedPrincipal = Math.max(
+      rule.minAmount,
+      Math.min(payload.principal, rawRecPrincipal || rule.minAmount)
+    );
+
+    let recommendedTenor = payload.tenorMonths;
+    for (const t of rule.tenors) {
+      const testSim = calculateLoanInstallment(payload.kind, payload.principal, t.months);
+      if (testSim.monthlyInstallment <= availableForNewLoan) {
+        recommendedTenor = t.months;
+        break;
+      }
+    }
+
+    // Skor kredit internal (0-100)
+    let score = 65;
+    if (allDocsReady) score += 12;
+    if (dsrPercent <= rule.maxDsrPercent * 0.7) score += 15;
+    else if (dsrPercent <= rule.maxDsrPercent) score += 8;
+    else score -= 22;
+
+    if (isUmkm && (payload.businessYears ?? 0) >= 2) score += 6;
+    if (!isUmkm && (payload.workYears ?? 0) >= 2) score += 6;
+    if (externalDebt === 0) score += 4;
+    score = Math.max(30, Math.min(98, score));
+
+    const yearsOk = !isUmkm || (payload.businessYears ?? 0) >= LOAN_RULES.umkm.minBusinessYears;
+    const isEligible = rawCapacity > 0 && allDocsReady && yearsOk && totalMonthlyDebt <= maxAllowedInstallment;
+
+    const riskTier: CreditVerificationReport['riskTier'] =
+      score >= 78 ? 'Risiko Rendah' : score >= 58 ? 'Risiko Menengah' : 'Risiko Tinggi';
+
+    const slikStatus =
+      externalDebt > rawCapacity * 0.25
+        ? 'Kolektibilitas 2 (Perhatian Khusus — Beban Luar Tinggi)'
+        : 'Kolektibilitas 1 (Lancar — Tidak Ada Tunggakan)';
+
+    const summaryNotes: string[] = [];
+    summaryNotes.push(
+      allDocsReady
+        ? `Kelengkapan dokumen persyaratan terpenuhi (${docsCompleteCount}/${docsRequiredCount} dokumen wajib).`
+        : `Dokumen wajib belum lengkap (${docsCompleteCount}/${docsRequiredCount}). Lengkapi seluruh dokumen sebelum pencairan.`
+    );
+    summaryNotes.push(
+      totalMonthlyDebt <= maxAllowedInstallment
+        ? `Rasio kewajiban total (DSR ${dsrPercent}%) berada di bawah batas maksimal ${rule.maxDsrPercent}%.`
+        : `Rasio DSR (${dsrPercent}%) melampaui batas maksimal ${rule.maxDsrPercent}% (${formatIDR(maxAllowedInstallment)}/bln). Disarankan menyesuaikan plafon ke ${formatIDR(recommendedPrincipal)} atau tenor ${longestTenor.months} bulan.`
+    );
+    if (!yearsOk) {
+      summaryNotes.push(`Lama usaha minimal ${LOAN_RULES.umkm.minBusinessYears} tahun belum terpenuhi.`);
+    }
+
+    return {
+      refNumber: `ANL-${new Date().getFullYear()}-${randomDigits(5)}`,
+      generatedAt: formatDateTimeID(new Date()),
+      decision: isEligible ? 'LAYAK' : 'PERLU_PENYESUAIAN',
+      creditScore: score,
+      riskTier,
+      slikStatus,
+      docsCompleteCount,
+      docsRequiredCount,
+      dsrPercent,
+      maxDsrPercent: rule.maxDsrPercent,
+      totalMonthlyDebt,
+      netMonthlyCapacity: rawCapacity,
+      maxAllowedInstallment,
+      recommendedPrincipal,
+      recommendedTenor,
+      simulation,
+      summaryNotes,
     };
   }
 

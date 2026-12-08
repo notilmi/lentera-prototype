@@ -8,10 +8,13 @@ import './styles/responsive.css';
 import { renderAccountDetailScreen } from './screens/account-detail.screen.ts';
 import { renderApplyScreen } from './screens/apply.screen.ts';
 import { renderAuthScreen } from './screens/auth.screen.ts';
+import { renderCreditApplyScreen } from './screens/credit-apply.screen.ts';
+import { renderEBilyetGiroScreen } from './screens/ebilyet-giro.screen.ts';
 import { renderHomeScreen } from './screens/home.screen.ts';
 import { renderKreditScreen } from './screens/kredit.screen.ts';
 import { renderLandingScreen } from './screens/landing.screen.ts';
 import { renderProfilScreen } from './screens/profil.screen.ts';
+import { renderRegisterScreen } from './screens/register.screen.ts';
 import { renderRiwayatScreen } from './screens/riwayat.screen.ts';
 import { renderSimpananScreen } from './screens/simpanan.screen.ts';
 import { renderTransaksiScreen } from './screens/transaksi.screen.ts';
@@ -39,6 +42,12 @@ function renderCurrentAppScreen(entry: NavigationEntry): void {
       break;
     case 'apply':
       renderApplyScreen(outlet, entry.params);
+      break;
+    case 'credit-apply':
+      renderCreditApplyScreen(outlet, entry.params);
+      break;
+    case 'ebilyet-giro':
+      renderEBilyetGiroScreen(outlet, entry.params);
       break;
     case 'riwayat':
       renderRiwayatScreen(outlet);
@@ -73,8 +82,10 @@ function renderShellByAuth(authState: AuthState): void {
 
     if (authState.publicRoute === 'landing') {
       renderLandingScreen(publicShell);
+    } else if (authState.publicRoute === 'register') {
+      renderRegisterScreen(publicShell);
     } else {
-      renderAuthScreen(publicShell, authState.publicRoute);
+      renderAuthScreen(publicShell, 'login');
     }
     renderLucideIcons();
   }

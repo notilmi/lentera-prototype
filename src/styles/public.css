@@ -298,3 +298,345 @@
     padding: var(--space-xl);
   }
 }
+
+/* ==========================================================================
+   DEDICATED MULTI-STEP REGISTRATION + E-KYC MOCK
+   ========================================================================== */
+.reg-page {
+  justify-content: flex-start;
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-2xl);
+}
+
+.reg-topbar {
+  max-width: 780px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reg-card {
+  width: 100%;
+  max-width: 780px;
+  background-color: var(--color-canvas);
+  border-radius: var(--radius-xl);
+  padding: var(--space-2xl);
+}
+
+.reg-stepper {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: var(--space-xl);
+  padding: var(--space-md);
+  background-color: var(--color-canvas-soft);
+  border-radius: var(--radius-lg);
+}
+
+.reg-step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.reg-step-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-canvas);
+  border: 2px solid var(--color-border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-mute);
+}
+
+.reg-step-item.is-active .reg-step-circle {
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-primary);
+}
+
+.reg-step-item.is-done .reg-step-circle {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-ink);
+}
+
+.reg-step-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-mute);
+}
+
+.reg-step-item.is-active .reg-step-label {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.reg-step-head {
+  margin-bottom: var(--space-lg);
+}
+
+.reg-step-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 900;
+  margin: 0 0 4px;
+}
+
+.reg-step-head p {
+  font-size: 0.88rem;
+  color: var(--color-body);
+  margin: 0;
+}
+
+.reg-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.reg-variant-card {
+  background-color: var(--color-canvas-soft);
+  border: 2px solid transparent;
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reg-variant-card.active {
+  background-color: var(--color-canvas);
+  border-color: var(--color-ink);
+}
+
+.reg-actions-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-xl);
+}
+
+.ekyc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.ekyc-box {
+  background-color: var(--color-canvas-soft);
+  border: 2px dashed var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ekyc-box.is-ready {
+  border-style: solid;
+  border-color: var(--color-positive);
+  background-color: var(--color-canvas);
+}
+
+.ekyc-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ekyc-box h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.ekyc-box p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-body);
+  flex: 1;
+}
+
+.ekyc-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ekyc-status-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-md);
+}
+
+.ekyc-status-panel strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.ekyc-status-panel span {
+  font-size: 0.8rem;
+}
+
+.ekyc-status-panel.is-checking {
+  background-color: var(--color-canvas-soft);
+  color: var(--color-ink);
+}
+
+.ekyc-status-panel.is-verified {
+  background-color: var(--color-primary-pale);
+  color: var(--color-ink-deep);
+}
+
+.reg-summary-box {
+  background-color: var(--color-canvas-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+@media (max-width: 720px) {
+  .reg-card {
+    padding: var(--space-xl);
+  }
+  .reg-variant-grid,
+  .ekyc-grid {
+    grid-template-columns: 1fr;
+  }
+  .reg-step-label {
+    font-size: 0.62rem;
+  }
+}
+
+.ekyc-cam-stage {
+  margin-bottom: var(--space-md);
+}
+
+.ekyc-cam-box {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: var(--radius-xl);
+  background-color: #0e0f0c;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ekyc-cam-box.is-captured {
+  background-color: var(--color-canvas-soft);
+  border: 2px solid var(--color-positive);
+}
+
+.ekyc-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ekyc-video.is-mirror {
+  transform: scaleX(-1);
+}
+
+.ekyc-cam-fallback {
+  position: relative;
+  z-index: 1;
+  color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px;
+  font-size: 0.84rem;
+}
+
+.ekyc-cam-fallback.hidden {
+  display: none;
+}
+
+.ekyc-ktp-guide {
+  position: relative;
+  z-index: 2;
+  width: min(86%, 340px);
+  aspect-ratio: 1.586 / 1;
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.ekyc-face-guide {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.ekyc-face-oval {
+  width: 170px;
+  height: 215px;
+  border: 2px dashed rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+}
+
+.ekyc-guide-badge {
+  background-color: rgba(14, 15, 12, 0.72);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.ekyc-captured-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ekyc-mock-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-deep);
+  text-align: center;
+  padding: 20px;
+}
+
+.ekyc-mock-preview span {
+  font-size: 0.82rem;
+  color: var(--color-body);
+}
+
+.ekyc-cam-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-md);
+}

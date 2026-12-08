@@ -103,3 +103,44 @@ export function addMonthsToDate(baseDate: Date, months: number): Date {
   next.setMonth(next.getMonth() + months);
   return next;
 }
+
+const TERBILANG_WORDS = [
+  '',
+  'Satu',
+  'Dua',
+  'Tiga',
+  'Empat',
+  'Lima',
+  'Enam',
+  'Tujuh',
+  'Delapan',
+  'Sembilan',
+  'Sepuluh',
+  'Sebelas',
+] as const;
+
+function terbilangCore(n: number): string {
+  if (n < 12) return TERBILANG_WORDS[n];
+  if (n < 20) return `${terbilangCore(n - 10)} Belas`;
+  if (n < 100) return `${terbilangCore(Math.floor(n / 10))} Puluh ${terbilangCore(n % 10)}`.trim();
+  if (n < 200) return `Seratus ${terbilangCore(n - 100)}`.trim();
+  if (n < 1000) return `${terbilangCore(Math.floor(n / 100))} Ratus ${terbilangCore(n % 100)}`.trim();
+  if (n < 2000) return `Seribu ${terbilangCore(n - 1000)}`.trim();
+  if (n < 1_000_000) return `${terbilangCore(Math.floor(n / 1000))} Ribu ${terbilangCore(n % 1000)}`.trim();
+  if (n < 1_000_000_000) {
+    return `${terbilangCore(Math.floor(n / 1_000_000))} Juta ${terbilangCore(n % 1_000_000)}`.trim();
+  }
+  if (n < 1_000_000_000_000) {
+    return `${terbilangCore(Math.floor(n / 1_000_000_000))} Miliar ${terbilangCore(n % 1_000_000_000)}`.trim();
+  }
+  return `${terbilangCore(Math.floor(n / 1_000_000_000_000))} Triliun ${terbilangCore(n % 1_000_000_000_000)}`.trim();
+}
+
+/**
+ * Mengonversi nominal angka menjadi teks Terbilang Bahasa Indonesia (untuk Bilyet Giro).
+ */
+export function terbilangID(amount: number): string {
+  const safe = Math.floor(Math.max(0, Number.isFinite(amount) ? amount : 0));
+  if (safe === 0) return 'Nol Rupiah';
+  return `${terbilangCore(safe).replace(/\s+/g, ' ').trim()} Rupiah`;
+}

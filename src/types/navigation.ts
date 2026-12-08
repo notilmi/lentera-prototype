@@ -1,4 +1,5 @@
 import type { ProductKind, SavingsVariant } from './account.ts';
+import type { LoanKind } from './loan.ts';
 
 export type MainTabRoute =
   | 'home'
@@ -8,7 +9,7 @@ export type MainTabRoute =
   | 'riwayat'
   | 'profil';
 
-export type SubScreenRoute = 'account-detail' | 'apply';
+export type SubScreenRoute = 'account-detail' | 'apply' | 'credit-apply' | 'ebilyet-giro';
 
 export type ScreenRoute = MainTabRoute | SubScreenRoute;
 
@@ -22,6 +23,7 @@ export interface RouteParams {
   accountId?: string;
   product?: ProductKind;
   savingsVariant?: SavingsVariant;
+  creditKind?: LoanKind;
   prefillAmount?: number;
   prefillTenor?: number;
 }

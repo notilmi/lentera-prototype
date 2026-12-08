@@ -112,6 +112,20 @@ class AuthService {
     phone: string;
     nik: string;
     pin: string;
+    savingsVariant?: UserProfile['savingsVariant'];
+    birthPlace?: string;
+    birthDate?: string;
+    gender?: string;
+    maritalStatus?: string;
+    address?: string;
+    city?: string;
+    occupation?: string;
+    companyName?: string;
+    fundSource?: string;
+    incomeRange?: string;
+    accountPurpose?: string;
+    ekycVerified?: boolean;
+    ekycScore?: number;
   }): { ok: boolean; error?: string; user?: UserProfile } {
     const fullName = params.fullName.trim();
     const email = params.email.trim();
@@ -135,8 +149,22 @@ class AuthService {
       nik,
       phone,
       email,
-      tier: 'Nasabah Baru Terverifikasi',
+      tier: params.ekycVerified ? 'Nasabah e-KYC Terverifikasi' : 'Nasabah Baru Terverifikasi',
       isDemo: false,
+      savingsVariant: params.savingsVariant ?? 'digital',
+      birthPlace: params.birthPlace,
+      birthDate: params.birthDate,
+      gender: params.gender,
+      maritalStatus: params.maritalStatus,
+      address: params.address,
+      city: params.city,
+      occupation: params.occupation,
+      companyName: params.companyName,
+      fundSource: params.fundSource,
+      incomeRange: params.incomeRange,
+      accountPurpose: params.accountPurpose,
+      ekycVerified: params.ekycVerified ?? true,
+      ekycScore: params.ekycScore ?? 98.4,
     };
 
     this.registeredUser = { profile, pin };

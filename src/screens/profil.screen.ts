@@ -1,6 +1,7 @@
 import { BANK_PROFILE } from '../config/bank-profile.ts';
 import { accountService } from '../services/account.service.ts';
 import { authService } from '../services/auth.service.ts';
+import { ebilyetService } from '../services/ebilyet.service.ts';
 import { extractInitials } from '../services/format.service.ts';
 import { ledgerService } from '../services/ledger.service.ts';
 import { loanService } from '../services/loan.service.ts';
@@ -84,6 +85,7 @@ export function renderProfilScreen(container: HTMLElement): void {
     accountService.resetToSeed();
     ledgerService.resetToSeed();
     loanService.reset();
+    ebilyetService.reset();
     modalController.show({
       badge: 'Reset Berhasil',
       title: 'Data Simulasi Dikembalikan',

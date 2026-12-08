@@ -247,11 +247,16 @@ class AccountService {
     const now = new Date();
     const expiryYear = (now.getFullYear() + 5).toString().slice(-2);
     const expiryMonth = String(now.getMonth() + 1).padStart(2, '0');
+    const variant = user.savingsVariant ?? 'digital';
+    const rule = variant === 'reguler' ? PRODUCT_RULES.savingsRegular : PRODUCT_RULES.savings;
 
     const account: SavingsAccount = {
       id: `acc-reg-${Date.now()}`,
       productKind: 'tabungan',
-      accountNumber: generateAccountNumber(PRODUCT_RULES.savings.accountPrefix),
+      variant,
+      productName: rule.productName,
+      monthlyAdminFee: rule.monthlyAdminFee,
+      accountNumber: generateAccountNumber(rule.accountPrefix),
       holderName: user.fullName,
       balance: 500_000,
       openedAt: formatDateID(now),
@@ -261,7 +266,7 @@ class AccountService {
       email: user.email,
       cardNumber: generateVirtualCardNumber(),
       cardExpiry: `${expiryMonth}/${expiryYear}`,
-      interestRatePa: PRODUCT_RULES.savings.interestRatePa,
+      interestRatePa: rule.interestRatePa,
     };
 
     this.accounts = [account];

@@ -107,6 +107,67 @@ export function getLoanRateByTenor(kind: 'konsumtif' | 'umkm', tenorMonths: numb
   return match ? match.monthlyRatePercent : tenors[0].monthlyRatePercent;
 }
 
+export const CREDIT_DOCUMENTS = {
+  konsumtif: [
+    {
+      id: 'doc-ktp',
+      title: 'e-KTP Pemohon',
+      description: 'Identitas resmi sesuai profil e-KYC nasabah.',
+      required: true,
+    },
+    {
+      id: 'doc-npwp',
+      title: 'NPWP Pribadi',
+      description: 'Nomor Pokok Wajib Pajak aktif (wajib plafon > Rp 50 Jt).',
+      required: true,
+    },
+    {
+      id: 'doc-slip',
+      title: 'Slip Gaji / Bukti Penghasilan 3 Bulan Terakhir',
+      description: 'Dokumen resmi dari perusahaan atau bukti transfer penghasilan.',
+      required: true,
+    },
+    {
+      id: 'doc-mutasi',
+      title: 'Mutasi Rekening 3 Bulan Terakhir',
+      description: 'Rekap arus kas masuk & keluar rekening utama.',
+      required: true,
+    },
+  ],
+  umkm: [
+    {
+      id: 'doc-ktp-owner',
+      title: 'e-KTP Pemilik Usaha',
+      description: 'Identitas penanggung jawab usaha sesuai profil e-KYC.',
+      required: true,
+    },
+    {
+      id: 'doc-nib',
+      title: 'NIB / Surat Keterangan Usaha (SKU)',
+      description: 'Bukti legalitas usaha aktif minimal 1 tahun.',
+      required: true,
+    },
+    {
+      id: 'doc-npwp-biz',
+      title: 'NPWP Pemilik / Badan Usaha',
+      description: 'NPWP pribadi pengusaha atau NPWP PT/CV.',
+      required: true,
+    },
+    {
+      id: 'doc-cashflow',
+      title: 'Catatan Omzet / Rekening Koran Usaha 3 Bulan',
+      description: 'Laporan penjualan harian/bulanan atau mutasi rekening usaha.',
+      required: true,
+    },
+    {
+      id: 'doc-tempat',
+      title: 'Foto Lokasi / Tempat Usaha',
+      description: 'Dokumentasi tampak depan & aktivitas operasional usaha.',
+      required: false,
+    },
+  ],
+} as const;
+
 export const TRANSACTION_RULES = {
   transferBanks: [
     { code: 'LENTERA', name: 'Sesama LENTERA Bank', fee: 0 },
