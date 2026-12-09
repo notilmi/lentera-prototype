@@ -18,6 +18,7 @@ import { renderProfilScreen } from './screens/profil.screen.ts';
 import { renderRegisterScreen } from './screens/register.screen.ts';
 import { renderRiwayatScreen } from './screens/riwayat.screen.ts';
 import { renderSimpananScreen } from './screens/simpanan.screen.ts';
+import { renderTellerScreen } from './screens/teller.screen.ts';
 import { renderTransaksiScreen } from './screens/transaksi.screen.ts';
 import { authService } from './services/auth.service.ts';
 import { routerService } from './services/router.service.ts';
@@ -87,6 +88,8 @@ function renderShellByAuth(authState: AuthState): void {
       renderRegisterScreen(publicShell);
     } else if (authState.publicRoute === 'analis-kredit') {
       renderAnalystScreen(publicShell);
+    } else if (authState.publicRoute === 'teller') {
+      renderTellerScreen(publicShell);
     } else {
       renderAuthScreen(publicShell, 'login');
     }

@@ -1,6 +1,6 @@
 import type { SavingsVariant } from './account.ts';
 
-export type PublicRoute = 'landing' | 'login' | 'register' | 'analis-kredit';
+export type PublicRoute = 'landing' | 'login' | 'register' | 'analis-kredit' | 'teller';
 
 export interface UserProfile {
   fullName: string;

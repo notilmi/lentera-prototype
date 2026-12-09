@@ -43,19 +43,28 @@ class AuthService {
       REGISTERED_USER_KEY,
       null
     );
+    const params = new URLSearchParams(window.location.search);
     const isAnalystUrl =
-      window.location.hash === '#analis-kredit' ||
-      new URLSearchParams(window.location.search).get('route') === 'analis-kredit';
+      window.location.hash === '#analis-kredit' || params.get('route') === 'analis-kredit';
+    const isTellerUrl =
+      window.location.hash === '#teller' || params.get('route') === 'teller';
     const savedSession = loadFromSession<UserProfile | null>(AUTH_SESSION_KEY, null);
+    const initialPublicRoute: PublicRoute = isAnalystUrl
+      ? 'analis-kredit'
+      : isTellerUrl
+        ? 'teller'
+        : 'landing';
     this.state = {
-      isAuthenticated: isAnalystUrl ? false : savedSession !== null,
-      user: isAnalystUrl ? null : savedSession,
-      publicRoute: isAnalystUrl ? 'analis-kredit' : 'landing',
+      isAuthenticated: isAnalystUrl || isTellerUrl ? false : savedSession !== null,
+      user: isAnalystUrl || isTellerUrl ? null : savedSession,
+      publicRoute: initialPublicRoute,
     };
 
     window.addEventListener('hashchange', () => {
       if (window.location.hash === '#analis-kredit') {
         this.openAnalystPortal();
+      } else if (window.location.hash === '#teller') {
+        this.openTellerPortal();
       }
     });
   }
@@ -69,9 +78,9 @@ class AuthService {
   }
 
   public navigatePublic(route: PublicRoute): void {
-    if (route === 'analis-kredit') {
-      window.location.hash = 'analis-kredit';
-    } else if (window.location.hash === '#analis-kredit') {
+    if (route === 'analis-kredit' || route === 'teller') {
+      window.location.hash = route;
+    } else if (window.location.hash === '#analis-kredit' || window.location.hash === '#teller') {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     this.state = {
@@ -85,6 +94,10 @@ class AuthService {
 
   public openAnalystPortal(): void {
     this.navigatePublic('analis-kredit');
+  }
+
+  public openTellerPortal(): void {
+    this.navigatePublic('teller');
   }
 
   public loginDemo(): UserProfile {

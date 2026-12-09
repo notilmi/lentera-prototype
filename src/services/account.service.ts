@@ -68,6 +68,14 @@ class AccountService {
     return this.accounts.find((acc) => acc.id === id);
   }
 
+  public getAccountByNumber(accountNumber: string): BankAccount | undefined {
+    const clean = accountNumber.replace(/[^0-9]/g, '');
+    if (!clean) return undefined;
+    return this.accounts.find(
+      (acc) => acc.accountNumber.replace(/[^0-9]/g, '') === clean
+    );
+  }
+
   public getTransactableAccounts(): readonly (SavingsAccount | GiroAccount)[] {
     return this.accounts.filter(
       (acc): acc is SavingsAccount | GiroAccount =>

@@ -6,6 +6,7 @@ import { extractInitials } from '../services/format.service.ts';
 import { ledgerService } from '../services/ledger.service.ts';
 import { loanService } from '../services/loan.service.ts';
 import { routerService } from '../services/router.service.ts';
+import { tellerService } from '../services/teller.service.ts';
 import { modalController } from '../ui/modal.controller.ts';
 
 /**
@@ -86,6 +87,7 @@ export function renderProfilScreen(container: HTMLElement): void {
     ledgerService.resetToSeed();
     loanService.reset();
     ebilyetService.reset();
+    tellerService.reset();
     modalController.show({
       badge: 'Reset Berhasil',
       title: 'Data Simulasi Dikembalikan',

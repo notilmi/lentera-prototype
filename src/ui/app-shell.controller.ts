@@ -56,6 +56,10 @@ export function initAppShellController(): void {
     authService.openAnalystPortal();
   });
 
+  document.getElementById('sidebar-teller-btn')?.addEventListener('click', () => {
+    authService.openTellerPortal();
+  });
+
   notifBtn?.addEventListener('click', () => {
     const user = authService.getCurrentUser();
     modalController.show({

@@ -710,3 +710,182 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   DASBOR STAFF TELLER — SETOR TUNAI
+   ========================================================================== */
+.teller-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.teller-kpi-card {
+  background-color: var(--color-canvas);
+  border-radius: var(--radius-xl);
+  padding: 14px 18px;
+}
+
+.teller-kpi-card span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--color-mute);
+}
+
+.teller-kpi-card strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.teller-kpi-card.is-highlight {
+  background-color: var(--color-ink);
+  color: #ffffff;
+}
+
+.teller-kpi-card.is-highlight span {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.teller-kpi-card.is-highlight strong {
+  color: var(--color-primary);
+}
+
+.teller-lookup-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 0.85rem;
+}
+
+.teller-lookup-box.is-empty {
+  background-color: var(--color-canvas-soft);
+  color: var(--color-mute);
+  justify-content: flex-start;
+}
+
+.teller-lookup-box.is-error {
+  background-color: #fde8e8;
+  color: var(--color-negative-deep);
+  justify-content: flex-start;
+}
+
+.teller-lookup-box.is-found {
+  background-color: var(--color-primary-pale);
+  color: var(--color-ink-deep);
+  flex-wrap: wrap;
+}
+
+.teller-found-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.teller-found-left span {
+  font-size: 0.78rem;
+}
+
+.teller-found-bal {
+  text-align: right;
+}
+
+.teller-found-bal small {
+  display: block;
+  font-size: 0.72rem;
+}
+
+.teller-found-bal strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .teller-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.teller-qr-stage {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: var(--space-xl);
+  align-items: center;
+}
+
+.teller-qr-box {
+  background-color: #ffffff;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-xl);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.teller-qr-svg {
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  display: block;
+}
+
+.teller-qr-payload {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--color-mute);
+  word-break: break-all;
+  text-align: center;
+}
+
+.teller-qr-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.teller-wd-code {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+
+.teller-wd-amount {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--color-positive-deep);
+}
+
+.teller-wd-words {
+  margin: 0;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--color-body);
+}
+
+.teller-wd-hint {
+  margin: 4px 0 8px;
+  font-size: 0.82rem;
+  color: var(--color-body);
+}
+
+.teller-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .teller-qr-stage {
+    grid-template-columns: 1fr;
+  }
+}

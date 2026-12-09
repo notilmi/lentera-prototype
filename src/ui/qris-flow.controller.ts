@@ -1,6 +1,7 @@
 import { TRANSACTION_RULES } from '../config/product-rules.ts';
 import { accountService } from '../services/account.service.ts';
 import { bindCurrencyInputs, formatIDR, parseCurrencyValue } from '../services/format.service.ts';
+import { tellerService, type CashWithdrawalToken } from '../services/teller.service.ts';
 import { transferService, type DigitalTxReceipt } from '../services/transfer.service.ts';
 import { renderLucideIcons } from './icons.ts';
 
@@ -22,6 +23,7 @@ class QrisFlowController {
   private stream: MediaStream | null = null;
   private step: QrisStep = 'scan';
   private merchant: QrisMerchant = TRANSACTION_RULES.qrisMerchants[0];
+  private withdrawalToken: CashWithdrawalToken | null = null;
   private amount: number = TRANSACTION_RULES.qrisMerchants[0].defaultAmount;
   private selectedAccountId = '';
   private pinValue = '';
@@ -37,6 +39,7 @@ class QrisFlowController {
       TRANSACTION_RULES.qrisMerchants.find((m) => m.id === options?.merchantId) ??
       TRANSACTION_RULES.qrisMerchants[0];
     this.merchant = preset;
+    this.withdrawalToken = null;
     this.amount = preset.defaultAmount;
 
     const accounts = accountService.getTransactableAccounts();
@@ -139,13 +142,14 @@ class QrisFlowController {
   }
 
   private renderScanStep(): string {
+    const pendingTokens = tellerService.getPendingWithdrawalTokens();
     return `
       <div class="qris-scan-screen">
         <video id="qris-camera-video" class="qris-video" autoplay playsinline muted></video>
         <div id="qris-camera-fallback" class="qris-camera-fallback">
           <div class="qris-mock-qr-card">
             <i data-lucide="qr-code" width="120" height="120"></i>
-            <span>Preview QRIS Merchant</span>
+            <span>Preview QRIS / Kode Tarik Teller</span>
           </div>
         </div>
 
@@ -153,7 +157,7 @@ class QrisFlowController {
           <button type="button" class="qris-circle-btn" id="qris-close-btn" aria-label="Tutup kamera">
             <i data-lucide="x" width="18" height="18"></i>
           </button>
-          <span class="qris-top-badge">QRIS • LENTERA Pay</span>
+          <span class="qris-top-badge">QRIS & Tarik Tunai Teller</span>
           <button type="button" class="qris-circle-btn" id="qris-flash-btn" aria-label="Kilas cahaya">
             <i data-lucide="zap" width="18" height="18"></i>
           </button>
@@ -167,16 +171,34 @@ class QrisFlowController {
             <span class="qris-corner br"></span>
             <span class="qris-scan-line"></span>
           </div>
-          <span class="qris-scan-hint">Arahkan kamera ke kode QRIS atau tap area ini</span>
+          <span class="qris-scan-hint">Arahkan kamera ke kode QRIS atau QR Teller</span>
         </div>
 
         <div class="qris-scan-sheet">
-          <div class="qris-sheet-label">Pilih Merchant Demo untuk Simulasi Scan:</div>
+          ${
+            pendingTokens.length > 0
+              ? `
+                <div class="qris-sheet-label">Kode Tarik Tunai Teller Aktif (Tap untuk Scan):</div>
+                <div class="filter-chip-row">
+                  ${pendingTokens
+                    .map(
+                      (tok) => `
+                      <button type="button" class="filter-chip active" data-pick-wd-token="${tok.code}">
+                        ${tok.code} • ${formatIDR(tok.amount)}
+                      </button>
+                    `
+                    )
+                    .join('')}
+                </div>
+              `
+              : ''
+          }
+          <div class="qris-sheet-label">Atau Pilih Merchant Demo QRIS:</div>
           <div class="filter-chip-row">
             ${TRANSACTION_RULES.qrisMerchants
               .map(
                 (m) => `
-                <button type="button" class="filter-chip ${m.id === this.merchant.id ? 'active' : ''}" data-pick-merchant="${m.id}">
+                <button type="button" class="filter-chip ${!this.withdrawalToken && m.id === this.merchant.id ? 'active' : ''}" data-pick-merchant="${m.id}">
                   ${m.name}
                 </button>
               `
@@ -185,7 +207,11 @@ class QrisFlowController {
           </div>
           <button type="button" class="btn btn-primary btn-lg w-full" id="qris-simulate-scan-btn">
             <i data-lucide="scan-line" width="18" height="18"></i>
-            Scan QR "${this.merchant.name}"
+            ${
+              this.withdrawalToken
+                ? `Scan Tarik Tunai ${this.withdrawalToken.code} (${formatIDR(this.withdrawalToken.amount)})`
+                : `Scan QR "${this.merchant.name}"`
+            }
           </button>
         </div>
       </div>
@@ -194,13 +220,21 @@ class QrisFlowController {
 
   private renderReviewStep(): string {
     const accounts = accountService.getTransactableAccounts();
+    const isWithdrawal = this.withdrawalToken !== null;
+    const targetTitle = isWithdrawal
+      ? `Tarik Tunai Loket (${this.withdrawalToken?.code})`
+      : this.merchant.name;
+    const targetSub = isWithdrawal
+      ? `${this.withdrawalToken?.tellerName} • Nominal ditentukan Teller`
+      : `${this.merchant.city} • QRIS Nasional`;
+
     return `
       <div class="qris-light-screen">
         <div class="qris-light-topbar">
           <button type="button" class="icon-circle-btn" id="qris-back-scan" aria-label="Kembali ke kamera">
             <i data-lucide="arrow-left" width="18" height="18"></i>
           </button>
-          <h2>Review Pembayaran</h2>
+          <h2>${isWithdrawal ? 'Konfirmasi Tarik Tunai' : 'Review Pembayaran'}</h2>
           <button type="button" class="icon-circle-btn" id="qris-close-btn" aria-label="Tutup">
             <i data-lucide="x" width="18" height="18"></i>
           </button>
@@ -208,27 +242,31 @@ class QrisFlowController {
 
         <div class="qris-light-body">
           <div class="qris-merchant-banner">
-            <span class="tile-icon-badge is-lime"><i data-lucide="store" width="20" height="20"></i></span>
+            <span class="tile-icon-badge is-lime"><i data-lucide="${isWithdrawal ? 'landmark' : 'store'}" width="20" height="20"></i></span>
             <div>
-              <strong>${this.merchant.name}</strong>
-              <span>${this.merchant.city} • QRIS Nasional</span>
+              <strong>${targetTitle}</strong>
+              <span>${targetSub}</span>
             </div>
           </div>
 
           <div class="qris-amount-card">
-            <label for="qris-review-amount">Nominal Pembayaran</label>
+            <label for="qris-review-amount">${isWithdrawal ? 'Nominal Tarik Tunai (Dari QR Teller)' : 'Nominal Pembayaran'}</label>
             <div class="input-currency-wrap">
               <span class="currency-prefix">Rp</span>
-              <input type="text" inputmode="numeric" data-currency-input id="qris-review-amount" class="input-control qris-amount-input" value="${this.amount}" />
+              <input type="text" inputmode="numeric" data-currency-input id="qris-review-amount" class="input-control qris-amount-input" value="${this.amount}" ${isWithdrawal ? 'readonly' : ''} />
             </div>
-            <div class="quick-amt-row">
-              ${TRANSACTION_RULES.quickAmounts
-                .map(
-                  (amt) =>
-                    `<button type="button" class="filter-chip ${this.amount === amt ? 'active' : ''}" data-qris-quick="${amt}">${formatIDR(amt)}</button>`
-                )
-                .join('')}
-            </div>
+            ${
+              isWithdrawal
+                ? ''
+                : `<div class="quick-amt-row">
+                    ${TRANSACTION_RULES.quickAmounts
+                      .map(
+                        (amt) =>
+                          `<button type="button" class="filter-chip ${this.amount === amt ? 'active' : ''}" data-qris-quick="${amt}">${formatIDR(amt)}</button>`
+                      )
+                      .join('')}
+                  </div>`
+            }
           </div>
 
           <div class="qris-method-section">
@@ -360,12 +398,25 @@ class QrisFlowController {
     document.getElementById('qris-close-btn')?.addEventListener('click', () => this.close());
 
     if (this.step === 'scan') {
+      document.querySelectorAll<HTMLButtonElement>('[data-pick-wd-token]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tok = tellerService.findPendingToken(btn.dataset.pickWdToken ?? '');
+          if (tok) {
+            this.withdrawalToken = tok;
+            this.amount = tok.amount;
+            this.step = 'review';
+            this.render();
+          }
+        });
+      });
+
       document.querySelectorAll<HTMLButtonElement>('[data-pick-merchant]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const found = TRANSACTION_RULES.qrisMerchants.find(
             (m) => m.id === btn.dataset.pickMerchant
           );
           if (found) {
+            this.withdrawalToken = null;
             this.merchant = found;
             this.amount = found.defaultAmount;
             this.render();
@@ -451,6 +502,31 @@ class QrisFlowController {
     this.render();
 
     if (this.pinValue.length === 6) {
+      if (this.withdrawalToken) {
+        const wdRes = tellerService.redeemWithdrawalCode(
+          this.withdrawalToken.code,
+          this.selectedAccountId
+        );
+        if (!wdRes.ok) {
+          this.pinValue = '';
+          this.pinError = wdRes.error;
+          this.render();
+          return;
+        }
+        this.receipt = {
+          refId: wdRes.token.code,
+          timestamp: wdRes.token.redeemedAt ?? '',
+          sourceAccountNumber: wdRes.accountNumber,
+          targetLabel: `Tarik Tunai Loket (${wdRes.token.tellerName})`,
+          amount: wdRes.token.amount,
+          fee: 0,
+          totalDebit: wdRes.token.amount,
+        };
+        this.step = 'success';
+        this.render();
+        return;
+      }
+
       const res = transferService.execute({
         mode: 'qris',
         sourceAccountId: this.selectedAccountId,

@@ -160,3 +160,44 @@ export function evaluate5C7P(input: AnalystInput): AnalystVerdict {
     reasons,
   };
 }
+
+export type RatingRandomTier = 'high' | 'mixed' | 'low' | 'any';
+
+function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+/**
+ * Mengacak seluruh skor variabel 5C dan 7P berdasarkan rentang rating simulasi.
+ */
+export function randomize5C7PByRating(tier: RatingRandomTier): {
+  fiveC: FiveCScores;
+  sevenP: SevenPScores;
+} {
+  const ranges: Record<RatingRandomTier, [number, number]> = {
+    high: [4, 5],
+    mixed: [2, 5],
+    low: [1, 3],
+    any: [1, 5],
+  };
+  const [min, max] = ranges[tier];
+
+  return {
+    fiveC: {
+      character: randomInt(min, max),
+      capacity: randomInt(min, max),
+      capital: randomInt(min, max),
+      collateral: randomInt(min, max),
+      condition: randomInt(min, max),
+    },
+    sevenP: {
+      personality: randomInt(min, max),
+      party: randomInt(min, max),
+      purpose: randomInt(min, max),
+      prospect: randomInt(min, max),
+      payment: randomInt(min, max),
+      profitability: randomInt(min, max),
+      protection: randomInt(min, max),
+    },
+  };
+}

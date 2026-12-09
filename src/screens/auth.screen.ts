@@ -97,6 +97,11 @@ export function renderAuthScreen(container: HTMLElement, mode: 'login' | 'regist
                   Portal Staff Analis Kredit (5C & 7P)
                 </button>
 
+                <button type="button" class="btn btn-secondary w-full" id="auth-go-teller" style="margin-top: 8px;">
+                  <i data-lucide="landmark" width="16" height="16"></i>
+                  Dasbor Staff Teller (Setor Tunai)
+                </button>
+
                 <p class="auth-switch-text">
                   Belum punya akun LENTERA?
                   <button type="button" class="auth-switch-link" id="auth-go-register">Daftar sekarang</button>
@@ -172,6 +177,10 @@ export function renderAuthScreen(container: HTMLElement, mode: 'login' | 'regist
 
     document.getElementById('auth-go-analyst')?.addEventListener('click', () => {
       authService.openAnalystPortal();
+    });
+
+    document.getElementById('auth-go-teller')?.addEventListener('click', () => {
+      authService.openTellerPortal();
     });
 
     document.getElementById('auth-demo-login')?.addEventListener('click', () => {

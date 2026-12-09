@@ -3,9 +3,11 @@ import {
   DEMO_FAIL_INPUT,
   DEMO_PASS_INPUT,
   evaluate5C7P,
+  randomize5C7PByRating,
   type AnalystInput,
   type AnalystVerdict,
   type FiveCScores,
+  type RatingRandomTier,
   type SevenPScores,
 } from '../services/analyst.service.ts';
 import { authService } from '../services/auth.service.ts';
@@ -44,6 +46,7 @@ const SCORE_OPTIONS = [
  */
 export function renderAnalystScreen(container: HTMLElement): void {
   let state: AnalystInput = structuredClone(DEMO_PASS_INPUT);
+  let randomTier: RatingRandomTier = 'mixed';
   let phase: 'form' | 'checking' | 'result' = 'form';
   let checkStage = 0;
   let verdict: AnalystVerdict | null = null;
@@ -78,6 +81,15 @@ export function renderAnalystScreen(container: HTMLElement): void {
         <span>Pilih skenario untuk langsung mengisi & menguji pengecekan otomatis 5C & 7P.</span>
       </div>
       <div class="analyst-demo-btns">
+        <select id="an-random-tier" class="input-control" style="width:auto; min-width:175px; padding:7px 12px; font-size:0.82rem;">
+          <option value="high" ${randomTier === 'high' ? 'selected' : ''}>Rating Tinggi (4–5)</option>
+          <option value="mixed" ${randomTier === 'mixed' ? 'selected' : ''}>Rating Campuran (2–5)</option>
+          <option value="low" ${randomTier === 'low' ? 'selected' : ''}>Rating Rendah (1–3)</option>
+          <option value="any" ${randomTier === 'any' ? 'selected' : ''}>Acak Penuh (1–5)</option>
+        </select>
+        <button type="button" class="btn btn-tertiary btn-sm" id="an-randomize-btn">
+          <i data-lucide="sparkles" width="15" height="15"></i> Acak 5C & 7P
+        </button>
         <button type="button" class="btn btn-primary btn-sm" id="an-demo-pass">
           <i data-lucide="check-circle-2" width="15" height="15"></i> Demo Sukses (Berhak)
         </button>
@@ -367,6 +379,18 @@ export function renderAnalystScreen(container: HTMLElement): void {
     });
     document.getElementById('an-go-login')?.addEventListener('click', () => {
       authService.navigatePublic('login');
+    });
+
+    document.getElementById('an-random-tier')?.addEventListener('change', (e) => {
+      randomTier = (e.target as HTMLSelectElement).value as RatingRandomTier;
+    });
+
+    document.getElementById('an-randomize-btn')?.addEventListener('click', () => {
+      syncFormState();
+      const randomized = randomize5C7PByRating(randomTier);
+      state.fiveC = randomized.fiveC;
+      state.sevenP = randomized.sevenP;
+      draw();
     });
 
     document.getElementById('an-demo-pass')?.addEventListener('click', () => {
