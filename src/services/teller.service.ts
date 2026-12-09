@@ -156,10 +156,12 @@ class TellerService {
     const rounded = Math.round(params.amount);
     const numCode = Math.floor(100000 + Math.random() * 899999);
     const code = `WD-${numCode}`;
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const qrPayload = `${baseUrl}?route=tarik-tunai&code=${encodeURIComponent(code)}&amount=${rounded}`;
 
     const token: CashWithdrawalToken = {
       code,
-      qrPayload: `LENTERA:WITHDRAW:${code}:${rounded}`,
+      qrPayload,
       amount: rounded,
       amountInWords: terbilangID(rounded),
       tellerName: params.tellerName.trim() || 'Siti Rahma (Loket 02)',
@@ -183,9 +185,24 @@ class TellerService {
 
   public redeemWithdrawalCode(
     codeOrPayload: string,
-    sourceAccountId: string
+    sourceAccountId: string,
+    fallbackAmount?: number
   ): { ok: true; token: CashWithdrawalToken; accountNumber: string } | { ok: false; error: string } {
-    const token = this.findPendingToken(codeOrPayload);
+    let token = this.findPendingToken(codeOrPayload);
+    if (!token && fallbackAmount && fallbackAmount >= 50_000) {
+      const cleanCode = codeOrPayload.trim().toUpperCase() || `WD-${String(Date.now()).slice(-6)}`;
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      token = {
+        code: cleanCode,
+        qrPayload: `${baseUrl}?route=tarik-tunai&code=${encodeURIComponent(cleanCode)}&amount=${Math.round(fallbackAmount)}`,
+        amount: Math.round(fallbackAmount),
+        amountInWords: terbilangID(fallbackAmount),
+        tellerName: 'Loket Teller LENTERA',
+        createdAt: formatDateTimeID(new Date()),
+        status: 'MENUNGGU_SCAN',
+      };
+      this.withdrawalTokens = [token, ...this.withdrawalTokens];
+    }
     if (!token) {
       return { ok: false, error: 'Kode tarik tunai tidak valid, sudah digunakan, atau dibatalkan.' };
     }

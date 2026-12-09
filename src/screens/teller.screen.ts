@@ -15,54 +15,9 @@ import {
 } from '../services/teller.service.ts';
 import type { BankAccount } from '../types/account.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
+import { generateQrCodeSvg } from '../ui/qr-generator.ts';
 
 type TellerTab = 'deposit' | 'withdraw-code';
-
-/**
- * Menghasilkan SVG matriks QR deterministik dari string payload agar tampil
- * realistis dan siap dipindai/didemokan pada layar loket Teller.
- */
-function renderDeterministicQrSvg(payload: string): string {
-  const size = 21;
-  let hash = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  const isFinder = (r: number, c: number): boolean => {
-    const inBox = (br: number, bc: number): boolean => {
-      const dr = r - br;
-      const dc = c - bc;
-      if (dr < 0 || dr > 6 || dc < 0 || dc > 6) return false;
-      if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true;
-      return dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
-    };
-    return inBox(0, 0) || inBox(0, size - 7) || inBox(size - 7, 0);
-  };
-
-  const isFinderArea = (r: number, c: number): boolean =>
-    (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-
-  const rects: string[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      let dark = false;
-      if (isFinderArea(r, c)) {
-        dark = isFinder(r, c);
-      } else {
-        hash ^= (r * 31 + c * 17) & 0xff;
-        hash = Math.imul(hash, 16777619);
-        dark = (hash >>> 0) % 2 === 0;
-      }
-      if (dark) {
-        rects.push(`<rect x="${c + 2}" y="${r + 2}" width="1" height="1" fill="#0e0f0c"/>`);
-      }
-    }
-  }
-
-  return `<svg viewBox="0 0 ${size + 4} ${size + 4}" xmlns="http://www.w3.org/2000/svg" class="teller-qr-svg">${rects.join('')}</svg>`;
-}
 
 /**
  * Tanggung jawab tunggal: Merender Dasbor Staff Teller pada route terpisah (#teller)
@@ -370,21 +325,17 @@ export function renderTellerScreen(container: HTMLElement): void {
           ? `
             <div class="surface-plate teller-qr-stage" style="margin-top: 16px;">
               <div class="teller-qr-box">
-                ${renderDeterministicQrSvg(displayedToken.qrPayload)}
+                <div id="tlr-dynamic-qr-mount" class="teller-qr-svg">
+                  ${generateQrCodeSvg(displayedToken.qrPayload)}
+                </div>
                 <span class="teller-qr-payload">${displayedToken.qrPayload}</span>
               </div>
 
               <div class="teller-qr-info">
-                <span class="pill-badge ${
-                  displayedToken.status === 'BERHASIL'
-                    ? 'badge-lime'
-                    : displayedToken.status === 'DIBATALKAN'
-                      ? ''
-                      : 'badge-lime'
-                }">
+                <span class="pill-badge badge-lime">
                   ${
                     displayedToken.status === 'MENUNGGU_SCAN'
-                      ? 'MENUNGGU SCAN NASABAH'
+                      ? 'QR DINAMIS • MENUNGGU SCAN NASABAH'
                       : displayedToken.status === 'BERHASIL'
                         ? `BERHASIL DITARIK (${displayedToken.redeemedByAccount})`
                         : 'DIBATALKAN'
@@ -395,10 +346,13 @@ export function renderTellerScreen(container: HTMLElement): void {
                 <div class="teller-wd-amount">${formatIDR(displayedToken.amount)}</div>
                 <p class="teller-wd-words">${displayedToken.amountInWords}</p>
                 <p class="teller-wd-hint">
-                  Minta nasabah membuka menu <strong>QRIS / Scan</strong> di aplikasi LENTERA M-Banking dan memindai atau memilih kode <strong>${displayedToken.code}</strong>.
+                  QR Dinamis ini mengarah langsung ke route pembayaran gratis <strong>?route=tarik-tunai</strong> untuk kode <strong>${displayedToken.code}</strong>.
                 </p>
 
                 <div class="teller-qr-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="tlr-open-qr-route" data-url="${displayedToken.qrPayload}">
+                    <i data-lucide="arrow-up-right" width="14" height="14"></i> Buka Route Pembayaran Gratis
+                  </button>
                   <button type="button" class="btn btn-secondary btn-sm" id="tlr-copy-wd-code" data-code="${displayedToken.code}">
                     <i data-lucide="copy" width="14" height="14"></i> Salin Kode
                   </button>
@@ -655,6 +609,14 @@ export function renderTellerScreen(container: HTMLElement): void {
 
       activeToken = res.token;
       draw();
+    });
+
+    document.getElementById('tlr-open-qr-route')?.addEventListener('click', (e) => {
+      const targetUrl = (e.currentTarget as HTMLButtonElement).dataset.url;
+      if (targetUrl) {
+        window.history.pushState(null, '', targetUrl);
+        authService.navigatePublic('tarik-tunai');
+      }
     });
 
     document.getElementById('tlr-copy-wd-code')?.addEventListener('click', (e) => {

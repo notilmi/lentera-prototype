@@ -44,19 +44,23 @@ class AuthService {
       null
     );
     const params = new URLSearchParams(window.location.search);
-    const isAnalystUrl =
-      window.location.hash === '#analis-kredit' || params.get('route') === 'analis-kredit';
-    const isTellerUrl =
-      window.location.hash === '#teller' || params.get('route') === 'teller';
+    const routeParam = params.get('route');
+    const hash = window.location.hash;
+    const isAnalystUrl = hash === '#analis-kredit' || routeParam === 'analis-kredit';
+    const isTellerUrl = hash === '#teller' || routeParam === 'teller';
+    const isWithdrawUrl = hash.startsWith('#tarik-tunai') || routeParam === 'tarik-tunai';
     const savedSession = loadFromSession<UserProfile | null>(AUTH_SESSION_KEY, null);
     const initialPublicRoute: PublicRoute = isAnalystUrl
       ? 'analis-kredit'
       : isTellerUrl
         ? 'teller'
-        : 'landing';
+        : isWithdrawUrl
+          ? 'tarik-tunai'
+          : 'landing';
+    const bypassAuth = isAnalystUrl || isTellerUrl || isWithdrawUrl;
     this.state = {
-      isAuthenticated: isAnalystUrl || isTellerUrl ? false : savedSession !== null,
-      user: isAnalystUrl || isTellerUrl ? null : savedSession,
+      isAuthenticated: bypassAuth ? false : savedSession !== null,
+      user: bypassAuth ? null : savedSession,
       publicRoute: initialPublicRoute,
     };
 
@@ -65,6 +69,8 @@ class AuthService {
         this.openAnalystPortal();
       } else if (window.location.hash === '#teller') {
         this.openTellerPortal();
+      } else if (window.location.hash.startsWith('#tarik-tunai')) {
+        this.navigatePublic('tarik-tunai');
       }
     });
   }
@@ -80,8 +86,8 @@ class AuthService {
   public navigatePublic(route: PublicRoute): void {
     if (route === 'analis-kredit' || route === 'teller') {
       window.location.hash = route;
-    } else if (window.location.hash === '#analis-kredit' || window.location.hash === '#teller') {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } else if (route !== 'tarik-tunai' && (window.location.hash === '#analis-kredit' || window.location.hash === '#teller' || window.location.hash.startsWith('#tarik-tunai'))) {
+      history.replaceState(null, '', window.location.pathname);
     }
     this.state = {
       ...this.state,
