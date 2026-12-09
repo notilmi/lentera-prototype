@@ -67,6 +67,24 @@ export function renderProfilScreen(container: HTMLElement): void {
         </ul>
       </div>
 
+      <!-- Akses Portal Staff (Untuk Demo Mobile & Desktop) -->
+      <div class="surface-plate">
+        <div class="plate-head-row">
+          <h3>Portal Operasional Staff</h3>
+          <span class="pill-badge">Mode Demo</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="profil-open-analyst">
+            <i data-lucide="shield-check" width="15" height="15"></i>
+            Portal Analis Kredit (5C & 7P)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="profil-open-teller">
+            <i data-lucide="landmark" width="15" height="15"></i>
+            Dasbor Staff Teller
+          </button>
+        </div>
+      </div>
+
       <!-- Bantuan & Disclaimer -->
       <div class="surface-plate">
         <div class="plate-head-row">
@@ -103,5 +121,13 @@ export function renderProfilScreen(container: HTMLElement): void {
 
   document.getElementById('profil-logout-btn')?.addEventListener('click', () => {
     authService.logout();
+  });
+
+  document.getElementById('profil-open-analyst')?.addEventListener('click', () => {
+    authService.openAnalystPortal();
+  });
+
+  document.getElementById('profil-open-teller')?.addEventListener('click', () => {
+    authService.openTellerPortal();
   });
 }
