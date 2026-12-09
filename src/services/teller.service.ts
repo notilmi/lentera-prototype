@@ -5,6 +5,37 @@ import { loadFromSession, saveToSession } from './storage.service.ts';
 
 const TELLER_STORAGE_KEY = 'lentera_mbanking_teller_v1';
 const TELLER_WD_STORAGE_KEY = 'lentera_mbanking_teller_wd_v1';
+const TELLER_TR_STORAGE_KEY = 'lentera_mbanking_teller_tr_v1';
+
+export interface TellerTransferPayload {
+  tellerName: string;
+  sourceAccountNumber: string;
+  targetBankCode: string;
+  targetBankName: string;
+  targetAccountNumber: string;
+  recipientName: string;
+  amount: number;
+  fee: number;
+  note: string;
+}
+
+export interface TellerTransferReceipt {
+  refNumber: string;
+  timestamp: string;
+  tellerName: string;
+  sourceAccountNumber: string;
+  senderName: string;
+  targetBankName: string;
+  targetAccountNumber: string;
+  recipientName: string;
+  amount: number;
+  fee: number;
+  totalDebit: number;
+  amountInWords: string;
+  balanceBefore: number;
+  balanceAfter: number;
+  note: string;
+}
 
 export interface TellerDepositPayload {
   tellerName: string;
@@ -54,14 +85,20 @@ export interface CashWithdrawalToken {
 class TellerService {
   private receipts: TellerDepositReceipt[];
   private withdrawalTokens: CashWithdrawalToken[];
+  private transferReceipts: TellerTransferReceipt[];
 
   constructor() {
     this.receipts = loadFromSession<TellerDepositReceipt[]>(TELLER_STORAGE_KEY, []);
     this.withdrawalTokens = loadFromSession<CashWithdrawalToken[]>(TELLER_WD_STORAGE_KEY, []);
+    this.transferReceipts = loadFromSession<TellerTransferReceipt[]>(TELLER_TR_STORAGE_KEY, []);
   }
 
   public getReceipts(): readonly TellerDepositReceipt[] {
     return this.receipts;
+  }
+
+  public getTransferReceipts(): readonly TellerTransferReceipt[] {
+    return this.transferReceipts;
   }
 
   public getWithdrawalTokens(): readonly CashWithdrawalToken[] {
@@ -243,11 +280,89 @@ class TellerService {
     saveToSession(TELLER_WD_STORAGE_KEY, this.withdrawalTokens);
   }
 
+  public executeCustomerTransfer(
+    payload: TellerTransferPayload
+  ): { ok: true; receipt: TellerTransferReceipt } | { ok: false; error: string } {
+    const srcAcc = accountService.getAccountByNumber(payload.sourceAccountNumber);
+    if (!srcAcc) {
+      return { ok: false, error: `Rekening sumber "${payload.sourceAccountNumber}" tidak ditemukan.` };
+    }
+    if (srcAcc.productKind === 'deposito') {
+      return { ok: false, error: 'Rekening Deposito berjangka tidak dapat digunakan untuk transfer.' };
+    }
+    if (!Number.isFinite(payload.amount) || payload.amount < 10_000) {
+      return { ok: false, error: 'Nominal transfer minimal Rp 10.000.' };
+    }
+    const cleanTargetAcc = payload.targetAccountNumber.trim();
+    const cleanRecipient = payload.recipientName.trim();
+    if (!cleanTargetAcc || !cleanRecipient) {
+      return { ok: false, error: 'Lengkapi nomor rekening tujuan dan nama penerima.' };
+    }
+
+    const roundedAmount = Math.round(payload.amount);
+    const fee = Math.max(0, Math.round(payload.fee));
+    const totalDebit = roundedAmount + fee;
+    const balanceBefore = srcAcc.balance;
+
+    const debitRes = accountService.debitAccount(srcAcc.id, totalDebit);
+    if (!debitRes.ok) {
+      return { ok: false, error: debitRes.error };
+    }
+
+    // Jika tujuan adalah sesama rekening LENTERA yang ada di portofolio, kreditkan juga
+    if (payload.targetBankCode === 'LENTERA') {
+      const internalTarget = accountService.getAccountByNumber(cleanTargetAcc);
+      if (internalTarget && internalTarget.id !== srcAcc.id && internalTarget.productKind !== 'deposito') {
+        accountService.creditAccount(internalTarget.id, roundedAmount);
+        ledgerService.recordEntry({
+          productKind: internalTarget.productKind,
+          accountNumber: internalTarget.accountNumber,
+          description: `Transfer Masuk via Teller dari ${srcAcc.holderName} (${srcAcc.accountNumber})`,
+          amount: roundedAmount,
+          type: 'CREDIT',
+        });
+      }
+    }
+
+    const cleanNote = payload.note.trim();
+    ledgerService.recordEntry({
+      productKind: srcAcc.productKind,
+      accountNumber: srcAcc.accountNumber,
+      description: `Transfer via Teller ke ${payload.targetBankCode} (${cleanTargetAcc}) a.n. ${cleanRecipient}${cleanNote ? ` — ${cleanNote}` : ''}`,
+      amount: totalDebit,
+      type: 'DEBIT',
+    });
+
+    const receipt: TellerTransferReceipt = {
+      refNumber: `TTR-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`,
+      timestamp: formatDateTimeID(new Date()),
+      tellerName: payload.tellerName.trim() || 'Siti Rahma (Loket 02)',
+      sourceAccountNumber: srcAcc.accountNumber,
+      senderName: srcAcc.holderName,
+      targetBankName: payload.targetBankName,
+      targetAccountNumber: cleanTargetAcc,
+      recipientName: cleanRecipient,
+      amount: roundedAmount,
+      fee,
+      totalDebit,
+      amountInWords: terbilangID(roundedAmount),
+      balanceBefore,
+      balanceAfter: debitRes.account.balance,
+      note: cleanNote || 'Transfer Loket Teller',
+    };
+
+    this.transferReceipts = [receipt, ...this.transferReceipts];
+    saveToSession(TELLER_TR_STORAGE_KEY, this.transferReceipts);
+    return { ok: true, receipt };
+  }
+
   public reset(): void {
     this.receipts = [];
     this.withdrawalTokens = [];
+    this.transferReceipts = [];
     saveToSession(TELLER_STORAGE_KEY, this.receipts);
     saveToSession(TELLER_WD_STORAGE_KEY, this.withdrawalTokens);
+    saveToSession(TELLER_TR_STORAGE_KEY, this.transferReceipts);
   }
 }
 

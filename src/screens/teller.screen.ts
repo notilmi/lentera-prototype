@@ -1,4 +1,5 @@
 import { BANK_PROFILE } from '../config/bank-profile.ts';
+import { TRANSACTION_RULES } from '../config/product-rules.ts';
 import { accountService } from '../services/account.service.ts';
 import { authService } from '../services/auth.service.ts';
 import {
@@ -12,12 +13,13 @@ import {
   tellerService,
   type CashWithdrawalToken,
   type TellerDepositReceipt,
+  type TellerTransferReceipt,
 } from '../services/teller.service.ts';
 import type { BankAccount } from '../types/account.ts';
 import { renderLucideIcons } from '../ui/icons.ts';
 import { generateQrCodeSvg } from '../ui/qr-generator.ts';
 
-type TellerTab = 'deposit' | 'withdraw-code';
+type TellerTab = 'deposit' | 'withdraw-code' | 'transfer';
 
 /**
  * Tanggung jawab tunggal: Merender Dasbor Staff Teller pada route terpisah (#teller)
@@ -32,9 +34,16 @@ export function renderTellerScreen(container: HTMLElement): void {
   let depositorPhone = '081273890012';
   let depositAmount = 1_000_000;
   let withdrawAmount = 500_000;
+  let transferSourceQuery = transactable[0]?.accountNumber ?? '';
+  let transferBankCode: string = TRANSACTION_RULES.transferBanks[0].code;
+  let transferTargetAcc = '882099112233';
+  let transferRecipientName = 'Nadia Kusuma';
+  let transferAmount = 250_000;
+  let transferNote = 'Pembayaran via loket';
   let note = 'Setoran tunai loket cabang';
   let errorMsg = '';
   let activeReceipt: TellerDepositReceipt | null = null;
+  let activeTransferReceipt: TellerTransferReceipt | null = null;
   let activeToken: CashWithdrawalToken | null =
     tellerService.getPendingWithdrawalTokens()[0] ?? null;
 
@@ -401,6 +410,185 @@ export function renderTellerScreen(container: HTMLElement): void {
     `;
   };
 
+  const renderTransferReceiptView = (r: TellerTransferReceipt): string => `
+    <div class="surface-plate analysis-sheet">
+      <div class="analysis-header">
+        <div>
+          <span class="pill-badge badge-lime">BUKTI TRANSFER TELLER</span>
+          <h2>Transfer Dana Nasabah Berhasil</h2>
+          <p>Ref: <strong>${r.refNumber}</strong> • ${r.timestamp} • Petugas: ${r.tellerName}</p>
+        </div>
+        <div class="analysis-decision-box is-layak">
+          <span class="decision-tag">PEMINDAHBUKUAN SUKSES</span>
+          <strong>${formatIDR(r.amount)}</strong>
+          <small>${r.amountInWords}</small>
+        </div>
+      </div>
+
+      <div class="calc-result-panel" style="margin-bottom: 16px;">
+        <div class="calc-result-row"><span>Rekening Sumber</span><strong>${r.sourceAccountNumber} (${r.senderName})</strong></div>
+        <div class="calc-result-row"><span>Tujuan Transfer</span><strong>${r.targetBankName} • ${r.targetAccountNumber}</strong></div>
+        <div class="calc-result-row"><span>Nama Penerima</span><strong>${r.recipientName}</strong></div>
+        <div class="calc-result-row"><span>Nominal & Biaya Admin</span><strong>${formatIDR(r.amount)} + ${r.fee === 0 ? 'Gratis' : formatIDR(r.fee)}</strong></div>
+        <div class="calc-result-row"><span>Total Didebit</span><strong>${formatIDR(r.totalDebit)}</strong></div>
+        <hr class="calc-divider" />
+        <div class="calc-result-row"><span>Saldo Akhir Pengirim</span><strong class="text-positive">${formatIDR(r.balanceAfter)}</strong></div>
+      </div>
+
+      <div class="reg-actions-split">
+        <button type="button" class="btn btn-secondary" id="tlr-tr-print">
+          <i data-lucide="file-text" width="16" height="16"></i> Cetak Resi Transfer
+        </button>
+        <button type="button" class="btn btn-primary btn-lg" id="tlr-tr-new">
+          <i data-lucide="plus" width="18" height="18"></i> Transaksi Transfer Baru
+        </button>
+      </div>
+    </div>
+  `;
+
+  const renderTransferTab = (): string => {
+    const allTransactable = accountService.getTransactableAccounts();
+    const srcAcc = accountService.getAccountByNumber(transferSourceQuery);
+    const canTransfer = srcAcc !== undefined && srcAcc.productKind !== 'deposito';
+    const bankMeta =
+      TRANSACTION_RULES.transferBanks.find((b) => b.code === transferBankCode) ??
+      TRANSACTION_RULES.transferBanks[0];
+    const totalDebit = transferAmount + bankMeta.fee;
+    const transferReceipts = tellerService.getTransferReceipts();
+
+    return `
+      ${
+        activeTransferReceipt
+          ? renderTransferReceiptView(activeTransferReceipt)
+          : `
+            <div class="surface-plate">
+              <div class="pane-header">
+                <div>
+                  <h3>Formulir Transfer Nasabah via Teller</h3>
+                  <p>Bantu nasabah melakukan pemindahbukuan sesama LENTERA Bank maupun transfer antar bank nasional.</p>
+                </div>
+                <span class="pill-badge badge-lime">Real-time Debit</span>
+              </div>
+
+              ${errorMsg ? `<div class="auth-error-banner">${errorMsg}</div>` : ''}
+
+              <form id="teller-transfer-form">
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label for="tlr-tr-src">Nomor Rekening Pengirim <span class="required-mark">*</span></label>
+                  <div class="search-input-wrap">
+                    <i data-lucide="search" width="16" height="16"></i>
+                    <input type="text" id="tlr-tr-src" class="input-control search-control" placeholder="Contoh: 8820-4109-8821" value="${transferSourceQuery}" required />
+                  </div>
+                  <div class="quick-amt-row">
+                    ${allTransactable
+                      .map(
+                        (acc) => `
+                        <button type="button" class="filter-chip ${srcAcc?.id === acc.id ? 'active' : ''}" data-tlr-tr-pick="${acc.accountNumber}">
+                          ${acc.accountNumber} (${acc.holderName.split(' ')[0]})
+                        </button>
+                      `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <div id="tlr-tr-src-preview" style="margin-bottom: 16px;">
+                  ${renderAccountPreview(srcAcc)}
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="tlr-tr-bank">Bank Tujuan <span class="required-mark">*</span></label>
+                    <select id="tlr-tr-bank" class="input-control" required>
+                      ${TRANSACTION_RULES.transferBanks
+                        .map(
+                          (b) =>
+                            `<option value="${b.code}" ${b.code === transferBankCode ? 'selected' : ''}>${b.name} (${b.fee === 0 ? 'Gratis' : formatIDR(b.fee)})</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="tlr-tr-target-acc">Nomor Rekening Tujuan <span class="required-mark">*</span></label>
+                    <input type="text" id="tlr-tr-target-acc" class="input-control" value="${transferTargetAcc}" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="tlr-tr-recipient">Nama Pemilik Rekening Tujuan <span class="required-mark">*</span></label>
+                    <input type="text" id="tlr-tr-recipient" class="input-control" value="${transferRecipientName}" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="tlr-tr-note">Berita / Keterangan</label>
+                    <input type="text" id="tlr-tr-note" class="input-control" value="${transferNote}" />
+                  </div>
+                  <div class="form-group full-width">
+                    <label for="tlr-tr-amount">Nominal Transfer (Min. Rp 10.000) <span class="required-mark">*</span></label>
+                    <div class="input-currency-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" inputmode="numeric" data-currency-input id="tlr-tr-amount" class="input-control" value="${transferAmount}" required />
+                    </div>
+                    <div class="quick-amt-row">
+                      ${TRANSACTION_RULES.quickAmounts
+                        .map(
+                          (amt) =>
+                            `<button type="button" class="filter-chip" data-tlr-tr-quick="${amt}">${formatIDR(amt)}</button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calc-result-panel" style="margin: 16px 0;">
+                  <div class="calc-result-row"><span>Terbilang</span><strong id="tlr-tr-terbilang" style="font-style: italic;">${terbilangID(transferAmount)}</strong></div>
+                  <div class="calc-result-row"><span>Biaya Admin Bank</span><strong id="tlr-tr-fee">${bankMeta.fee === 0 ? 'Gratis (Rp 0)' : formatIDR(bankMeta.fee)}</strong></div>
+                  <div class="calc-result-row"><span>Total Didebit dari Pengirim</span><strong id="tlr-tr-total">${formatIDR(totalDebit)}</strong></div>
+                  <div class="calc-result-row">
+                    <span>Estimasi Saldo Akhir Pengirim</span>
+                    <strong id="tlr-tr-after-bal" class="text-positive">
+                      ${canTransfer ? formatIDR(srcAcc.balance - totalDebit) : '-'}
+                    </strong>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-full" ${canTransfer ? '' : 'disabled'}>
+                  <i data-lucide="send" width="18" height="18"></i>
+                  Proses Transfer Nasabah & Terbitkan Resi
+                </button>
+              </form>
+            </div>
+          `
+      }
+
+      <div class="surface-plate" style="margin-top: 16px;">
+        <div class="plate-head-row">
+          <h3>Riwayat Transfer Loket</h3>
+          <span class="pill-badge">${transferReceipts.length} Resi</span>
+        </div>
+        ${
+          transferReceipts.length > 0
+            ? `<ul class="activity-list">
+                ${transferReceipts
+                  .map(
+                    (item) => `
+                    <li class="activity-row">
+                      <div class="activity-left">
+                        <span class="activity-icon is-debit"><i data-lucide="arrow-up-right" width="16" height="16"></i></span>
+                        <div>
+                          <strong class="activity-title">${item.sourceAccountNumber} → ${item.recipientName} (${item.targetAccountNumber})</strong>
+                          <span class="activity-sub">${item.refNumber} • ${item.targetBankName} • ${item.timestamp}</span>
+                        </div>
+                      </div>
+                      <span class="activity-amount is-debit">- ${formatIDR(item.totalDebit)}</span>
+                    </li>
+                  `
+                  )
+                  .join('')}
+              </ul>`
+            : `<p class="text-muted">Belum ada transaksi transfer loket yang diproses pada sesi ini.</p>`
+        }
+      </div>
+    `;
+  };
+
   const draw = (): void => {
     const summary = tellerService.getDailySummary();
 
@@ -442,16 +630,25 @@ export function renderTellerScreen(container: HTMLElement): void {
             </div>
           </div>
 
-          <div class="segmented-bar" role="tablist" style="margin-bottom: 16px; grid-template-columns: repeat(2, 1fr);">
+          <div class="segmented-bar" role="tablist" style="margin-bottom: 16px; grid-template-columns: repeat(3, 1fr);">
             <button type="button" class="seg-btn ${activeTab === 'deposit' ? 'active' : ''}" data-tlr-tab="deposit">
               <i data-lucide="arrow-down-left" width="16" height="16"></i> Setor Tunai
             </button>
+            <button type="button" class="seg-btn ${activeTab === 'transfer' ? 'active' : ''}" data-tlr-tab="transfer">
+              <i data-lucide="send" width="16" height="16"></i> Transfer Nasabah
+            </button>
             <button type="button" class="seg-btn ${activeTab === 'withdraw-code' ? 'active' : ''}" data-tlr-tab="withdraw-code">
-              <i data-lucide="qr-code" width="16" height="16"></i> Kode Tarik Tunai (Scan)
+              <i data-lucide="qr-code" width="16" height="16"></i> Kode Tarik Tunai
             </button>
           </div>
 
-          ${activeTab === 'deposit' ? renderDepositTab() : renderWithdrawCodeTab()}
+          ${
+            activeTab === 'deposit'
+              ? renderDepositTab()
+              : activeTab === 'transfer'
+                ? renderTransferTab()
+                : renderWithdrawCodeTab()
+          }
         </div>
       </div>
     `;
@@ -637,6 +834,126 @@ export function renderTellerScreen(container: HTMLElement): void {
         activeToken = tellerService.getWithdrawalTokens().find((t) => t.code === code) ?? null;
         draw();
       });
+    });
+
+    // Transfer Nasabah Tab Events
+    document.getElementById('tlr-tr-print')?.addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('tlr-tr-new')?.addEventListener('click', () => {
+      activeTransferReceipt = null;
+      errorMsg = '';
+      draw();
+    });
+
+    const refreshTransferPreview = (): void => {
+      const bankMeta =
+        TRANSACTION_RULES.transferBanks.find((b) => b.code === transferBankCode) ??
+        TRANSACTION_RULES.transferBanks[0];
+      const total = transferAmount + bankMeta.fee;
+      const src = accountService.getAccountByNumber(transferSourceQuery);
+      const terbilangEl = document.getElementById('tlr-tr-terbilang');
+      const feeEl = document.getElementById('tlr-tr-fee');
+      const totalEl = document.getElementById('tlr-tr-total');
+      const afterEl = document.getElementById('tlr-tr-after-bal');
+
+      if (terbilangEl) terbilangEl.textContent = terbilangID(transferAmount);
+      if (feeEl) feeEl.textContent = bankMeta.fee === 0 ? 'Gratis (Rp 0)' : formatIDR(bankMeta.fee);
+      if (totalEl) totalEl.textContent = formatIDR(total);
+      if (afterEl) {
+        afterEl.textContent =
+          src && src.productKind !== 'deposito' ? formatIDR(src.balance - total) : '-';
+      }
+    };
+
+    const trSrcInput = document.getElementById('tlr-tr-src') as HTMLInputElement | null;
+    trSrcInput?.addEventListener('input', () => {
+      transferSourceQuery = trSrcInput.value;
+      const src = accountService.getAccountByNumber(transferSourceQuery);
+      const previewEl = document.getElementById('tlr-tr-src-preview');
+      if (previewEl) {
+        previewEl.innerHTML = renderAccountPreview(src);
+        renderLucideIcons();
+      }
+      refreshTransferPreview();
+      const submitBtn = document.querySelector<HTMLButtonElement>('#teller-transfer-form button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = !(src && src.productKind !== 'deposito');
+      }
+    });
+
+    container.querySelectorAll<HTMLButtonElement>('[data-tlr-tr-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        transferSourceQuery = btn.dataset.tlrTrPick ?? '';
+        draw();
+      });
+    });
+
+    document.getElementById('tlr-tr-bank')?.addEventListener('change', (e) => {
+      transferBankCode = (e.target as HTMLSelectElement).value;
+      refreshTransferPreview();
+    });
+
+    const trTargetInput = document.getElementById('tlr-tr-target-acc') as HTMLInputElement | null;
+    trTargetInput?.addEventListener('input', () => {
+      transferTargetAcc = trTargetInput.value;
+      if (transferBankCode === 'LENTERA') {
+        const internal = accountService.getAccountByNumber(transferTargetAcc);
+        if (internal) {
+          transferRecipientName = internal.holderName;
+          const recInput = document.getElementById('tlr-tr-recipient') as HTMLInputElement | null;
+          if (recInput) recInput.value = internal.holderName;
+        }
+      }
+    });
+
+    const trAmtInput = document.getElementById('tlr-tr-amount') as HTMLInputElement | null;
+    trAmtInput?.addEventListener('input', () => {
+      transferAmount = parseCurrencyValue(trAmtInput.value);
+      refreshTransferPreview();
+    });
+
+    container.querySelectorAll<HTMLButtonElement>('[data-tlr-tr-quick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        transferAmount = Number(btn.dataset.tlrTrQuick) || 100_000;
+        setCurrencyInputValue(trAmtInput, transferAmount);
+        refreshTransferPreview();
+      });
+    });
+
+    document.getElementById('teller-transfer-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errorMsg = '';
+      transferBankCode = (document.getElementById('tlr-tr-bank') as HTMLSelectElement).value;
+      const bankMeta =
+        TRANSACTION_RULES.transferBanks.find((b) => b.code === transferBankCode) ??
+        TRANSACTION_RULES.transferBanks[0];
+      transferTargetAcc = (document.getElementById('tlr-tr-target-acc') as HTMLInputElement).value.trim();
+      transferRecipientName = (document.getElementById('tlr-tr-recipient') as HTMLInputElement).value.trim();
+      transferNote = (document.getElementById('tlr-tr-note') as HTMLInputElement).value.trim();
+      transferAmount = parseCurrencyValue((document.getElementById('tlr-tr-amount') as HTMLInputElement).value);
+
+      const res = tellerService.executeCustomerTransfer({
+        tellerName,
+        sourceAccountNumber: transferSourceQuery,
+        targetBankCode: bankMeta.code,
+        targetBankName: bankMeta.name,
+        targetAccountNumber: transferTargetAcc,
+        recipientName: transferRecipientName,
+        amount: transferAmount,
+        fee: bankMeta.fee,
+        note: transferNote,
+      });
+
+      if (!res.ok) {
+        errorMsg = res.error;
+        draw();
+        return;
+      }
+
+      activeTransferReceipt = res.receipt;
+      draw();
     });
   };
 
